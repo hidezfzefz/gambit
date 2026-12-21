@@ -1,0 +1,42 @@
+name: gambit
+description: "Gambit — offline chess with native Stockfish 19, game review, training, and bots with personality."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  audioplayers: ^6.8.1
+  collection: ^1.19.1
+  dartchess: ^0.15.0
+  file_picker: ^13.6.3
+  flutter_riverpod: ^3.5.0
+  http: ^1.7.0
+  image: ^4.13.1
+  intl: ^0.20.3
+  material_ui: ^1.14.0
+  multistockfish: ^0.7.1
+  path_provider: ^2.1.7
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sounds/wood/
+    - assets/sounds/glass/
+    - assets/sounds/arcade/
+    - assets/fonts/
+  fonts:
+    - family: GambitPieces
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols2-Regular.ttf

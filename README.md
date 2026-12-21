@@ -1,0 +1,123 @@
+# Gambit
+
+Offline chess for Android and iOS: play native **Stockfish 19-powered** bots, review
+your games with an engine-backed move report, and train with puzzles, guess-the-move
+and opening drills — no account, no ads, no telemetry.
+
+Built with Flutter (SDK 3.50.3 / Dart 3.14.3), Riverpod, `dartchess` for rules and
+`multistockfish` for the native engine.
+
+## Features
+
+### Play
+- Eight bots with distinct personalities (Reckless Rita, Wall Walter, …), each sampling
+  the engine's MultiPV candidates with weighted randomness and occasional deliberate
+  blunders — so they do not play like a cold engine.
+- Strength slider from **1320 to 3190 Elo** (`UCI_LimitStrength` + `UCI_Elo`) plus
+  **Full strength**. Bots pick a rating band by personality.
+- Clocks and increments (preset time controls or custom), premoves, castling, en passant,
+  under-promotion, threefold repetition, fifty-move rule, insufficient material,
+  stalemate and checkmate detection.
+- Casual takebacks, resign, draw offers/claims, move confirmation, three hints per game,
+  blindfold mode, board flip, sound packs and haptics.
+- Games are saved automatically and feed rating, streaks, accuracy and opening stats.
+
+### Review
+- Engine review runs in the background with progress and cancellation.
+- Eval bar, win-probability graph, per-move accuracy, and labels
+  **Brilliant / Great / Best / Good / Inaccuracy / Mistake / Blunder**.
+- Tap any move to see the engine's principal variation drawn as arrows on the board.
+- A **Critical moments** carousel surfaces 3–5 turning points from the game.
+
+### Train
+- **Puzzles** generated from your own reviewed blunders and mistakes, queued with a
+  spaced-repetition scheduler (ease, interval, lapses) and persisted locally.
+- **Guess the Engine Move** — pick the move the engine ranks best among top candidates.
+- **Opening trainer** — play through ECO opening lines from either side, with moves
+  flagged as book or out-of-book.
+- **Endgame drills** — king-and-pawn opposition/key squares, Lucena and Philidor,
+  played live against the engine.
+- Daily training streak and due-puzzle count on Home.
+
+### Import, export and quality of life
+- Import games by **Lichess or Chess.com username** (public APIs), PGN paste, or PGN file.
+- FEN editor with validation; invalid or illegal FENs are rejected before they ever
+  reach the engine.
+- Export PGN, share a PNG of the current position (with eval bar, player names, result),
+  or render and share an animated GIF of the game.
+- Six board themes, four piece sets, three sound packs (wood, glass, arcade), dark/light/
+  system theme, daily streak, rating and accuracy trends, and most-played openings.
+
+## Architecture
+
+```
+lib/
+  core/        errors, FEN validation
+  domain/      pure Dart: chess game model, engine types & UCI protocol parsing,
+               evaluation/win%, review & reviewer, bots, ECO book, opening session,
+               puzzles & SRS, endgame drills, play clocks/rules/premoves, player stats
+  data/        engine isolate bridge (multistockfish), PGN codec, online import,
+               GIF encoder, JSON repositories & SharedPreferences settings
+  providers/   Riverpod providers and controllers wiring domain + data to the UI
+  ui/          theme, board painter/widgets, screens, feedback (audio/haptics),
+               board image exporter
+```
+
+- **Clean layering**: `domain` has no Flutter imports and is unit-tested in isolation;
+  `data` implements persistence/engine/import/export; `ui` is presentation only.
+- **Engine**: `StockfishEngineService` is a main-isolate facade over a dedicated worker
+  isolate. Every request validates its FEN, is queued by priority, and can be preempted.
+  Pending options are flushed before each search, a watchdog and crash detector restart
+  the worker with exponential backoff (max 3 restarts per 2 minutes), low-priority
+  analysis is cancelled when the app is backgrounded, and `quit` is always sent on
+  dispose. Threads/Hash are auto-tuned from the device's CPU count and memory;
+  battery-saver mode trims threads, depths and move times.
+- **Persistence**: settings via `shared_preferences`; games, training cards, stats and
+  attempts as JSON documents in the app documents directory using atomic writes with
+  corrupt-file quarantine. In-memory doubles are used by tests.
+
+## Getting started
+
+```bash
+export PATH=/path/to/flutter/bin:$PATH
+flutter pub get
+flutter run            # Android or iOS device/emulator
+flutter test           # full unit + widget test suite
+flutter analyze        # static analysis
+```
+
+The first Android/iOS build downloads the native Stockfish binary bundled by
+`multistockfish`; after installation the app requires no network connection except
+when you explicitly use the Lichess/Chess.com import feature.
+
+## Verification and honest limits
+
+What was actually verified in this environment (Linux host):
+
+- `flutter analyze lib test` — **no issues**.
+- `flutter test` — **223 tests passing**, covering FEN validation, UCI parsing, engine
+  evaluation math, game review, PGN import/export, the ECO book, bots, puzzle/SRS logic,
+  clocks/rules/premoves and stats, storage repositories, online import parsing,
+  GIF encoding, plus widget smoke tests of the app shell and theme.
+- See the build notes below for the Android build status.
+
+Limitations to be aware of:
+
+- **Review is heuristic**, not a full deep Stockfish analysis: win% uses a logistic
+  evaluation mapping, accuracy and labels are threshold-based on shallow/medium-depth
+  MultiPV 3 searches, and "Brilliant" is a sacrifice heuristic. Critical moments are the
+  strongest win% swings, always returned as 3–5 plies when the game allows.
+- **ECO opening book is a curated subset** (~100 main lines across many ECO codes),
+  not the full ECO database. Every line is replay-validated by tests.
+- **Online import is the only networked feature**; use of Lichess/Chess.com public
+  endpoints depends on those services being reachable and changing their APIs is out of
+  our control. All import errors are surfaced as readable messages.
+- **Not runtime-verified on a device**: the native Stockfish binary inside
+  `multistockfish`, audio playback, haptics, share sheets and the engine's behavior
+  under real Android/iOS backgrounding were implemented and analyzed but not exercised
+  on hardware here. Tests use `FakeChessEngine` for the engine boundary.
+- **iOS was not built** — building iOS requires macOS/Xcode, which this Linux
+  environment does not provide.
+- Piece sets are **four rendering styles of the same bundled Noto Sans Symbols 2
+  glyph font** (Classic, Outline, Flat and Letters), not four separate illustrated
+  piece-art sets. Sound packs are synthesised WAV assets bundled under `assets/sounds/`.
