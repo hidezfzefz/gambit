@@ -10,17 +10,34 @@ Built with Flutter (SDK 3.50.3 / Dart 3.14.3), Riverpod, `dartchess` for rules a
 ## Features
 
 ### Play
+- **Raw Stockfish 19** — the bare engine as a first-class opponent. It always plays the
+  top move (MultiPV 1), never follows the opening book and never injects blunders.
+  Choose its thinking budget (**Quick** 0.6 s, **Balanced** 1.6 s, **Deep** 4 s); during
+  the game an **Engine room** strip shows the depth, nodes, search speed and (when the
+  eval bar is enabled) the evaluation of its latest search.
 - Eight bots with distinct personalities (Reckless Rita, Wall Walter, …), each sampling
   the engine's MultiPV candidates with weighted randomness and occasional deliberate
   blunders — so they do not play like a cold engine.
 - Strength slider from **1320 to 3190 Elo** (`UCI_LimitStrength` + `UCI_Elo`) plus
-  **Full strength**. Bots pick a rating band by personality.
+  **Full strength**. Raw Stockfish uses your slider and thinking budget; bots pick a
+  rating band and thinking time by personality.
 - Clocks and increments (preset time controls or custom), premoves, castling, en passant,
   under-promotion, threefold repetition, fifty-move rule, insufficient material,
   stalemate and checkmate detection.
 - Casual takebacks, resign, draw offers/claims, move confirmation, three hints per game,
   blindfold mode, board flip, sound packs and haptics.
 - Games are saved automatically and feed rating, streaks, accuracy and opening stats.
+
+### Engine Arena
+- Watch **Raw Stockfish take on any of the eight personalities** in a live exhibition
+  match driven entirely by the local engine.
+- Pick the challenger, which colour Raw Stockfish plays, its thinking budget, and the
+  watch pace (Brisk / Normal / Cinematic).
+- Raw Stockfish uses your strength setting while the bot keeps its own rating, book and
+  blunder style. Each move reports its provenance (Top move / Book move / Deliberate
+  blunder) plus depth, nodes and search speed, so you can see the personality and the
+  raw engine diverge move by move.
+- Reachable from the **Engine Arena** card on Home.
 
 ### Review
 - Engine review runs in the background with progress and cancellation.
@@ -54,8 +71,9 @@ Built with Flutter (SDK 3.50.3 / Dart 3.14.3), Riverpod, `dartchess` for rules a
 lib/
   core/        errors, FEN validation
   domain/      pure Dart: chess game model, engine types & UCI protocol parsing,
-               evaluation/win%, review & reviewer, bots, ECO book, opening session,
-               puzzles & SRS, endgame drills, play clocks/rules/premoves, player stats
+               evaluation/win%, review & reviewer, bots & Raw Stockfish opponent,
+               ECO book, opening session, Engine Arena rules, puzzles & SRS,
+               endgame drills, play clocks/rules/premoves, player stats
   data/        engine isolate bridge (multistockfish), PGN codec, online import,
                GIF encoder, JSON repositories & SharedPreferences settings
   providers/   Riverpod providers and controllers wiring domain + data to the UI
@@ -95,18 +113,21 @@ when you explicitly use the Lichess/Chess.com import feature.
 What was actually verified in this environment (Linux host):
 
 - `flutter analyze lib test` — **no issues**.
-- `flutter test` — **223 tests passing**, covering FEN validation, UCI parsing, engine
-  evaluation math, game review, PGN import/export, the ECO book, bots, puzzle/SRS logic,
+- `flutter test` — **251 tests passing**, covering FEN validation, UCI parsing, engine
+  evaluation math, game review, PGN import/export, the ECO book, bots, Raw Stockfish
+  move selection and thinking presets, Engine Arena pairing/chances, puzzle/SRS logic,
   clocks/rules/premoves and stats, storage repositories, online import parsing,
-  GIF encoding, plus widget smoke tests of the app shell and theme.
+  GIF encoding, plus widget smoke tests of the app shell, Engine Arena entry and theme.
 - `flutter build apk --release` — **succeeded** locally on Linux: `app-release.apk`
   (75.6 MB universal APK; `arm64-v8a`, `armeabi-v7a` and `x86_64`, each bundling
   `libmultistockfish_chess.so`, `libmultistockfish_light.so` and
   `libmultistockfish_variant.so`), APK signature and badging verified with
   `apksigner`/`aapt2`. The same workflow is automated in
   `.github/workflows/android-apk.yml` (GitHub Actions → artifact `gambit-android-apk`).
-- **Release**: [v1.0.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.0.0)
-  publishes the Android APK as `app-release.apk` for direct sideloading.
+- **Releases**: the latest tag publishes the Android APK as `app-release.apk` for direct
+  sideloading — [v1.0.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.0.0) was
+  the first; [v1.1.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.1.0) adds
+  Raw Stockfish opponent mode, thinking presets, engine-room telemetry and Engine Arena.
 
 Limitations to be aware of:
 
@@ -127,6 +148,12 @@ Limitations to be aware of:
   under real Android/iOS backgrounding were implemented, analyzed and compiled into
   the APK but not exercised on hardware/emulator here. Tests use `FakeChessEngine`
   for the engine boundary.
+- **Raw Stockfish honesty**: "raw" means the engine's top move at your `UCI_Elo` setting
+  (or full strength), with no Gambit book or sampling layer. Its strength is still
+  bounded by the thinking budget you choose and by Stockfish's `UCI_Elo` model.
+- **Engine Arena** matches are not saved to your library and do not affect your rating;
+  they are a spectating/learning tool. Both sides share the single engine isolate and
+  run sequentially.
 - **iOS was not built** — building iOS requires macOS/Xcode, which this Linux
   environment does not provide.
 - Piece sets are **four rendering styles of the same bundled Noto Sans Symbols 2

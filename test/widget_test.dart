@@ -55,11 +55,25 @@ void main() {
     expect(find.text('Your progress'), findsOneWidget);
     expect(find.text('Recent games'), findsOneWidget);
 
+    // Engine Arena is reachable from Home and shows its setup.
+    await tester.drag(find.byType(ListView).first, const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(find.text('Engine Arena'), findsOneWidget);
+    await tester.tap(find.text('Engine Arena'));
+    await tester.pumpAndSettle();
+    expect(find.text('Raw Stockfish vs a Gambit bot'), findsOneWidget);
+    expect(find.text('Challenger'), findsOneWidget);
+    expect(find.text('Start match'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     // Switch to Play and verify the setup screen.
     await tester.tap(find.text('Play').last);
     await tester.pumpAndSettle();
     expect(find.text('New game'), findsWidgets);
-    expect(find.text('Custom Stockfish 19'), findsOneWidget);
+    expect(find.text('Raw Stockfish 19'), findsOneWidget);
+    expect(find.text('Thinking time'), findsOneWidget);
+    expect(find.text('Balanced'), findsOneWidget);
 
     // Switch to Review.
     await tester.tap(find.text('Review').last);

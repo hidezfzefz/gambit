@@ -9,6 +9,8 @@ import '../../domain/stats/player_stats.dart';
 import '../../providers/providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../../domain/engine/raw_stockfish.dart';
+import 'engine_arena_screen.dart';
 import 'import_screen.dart';
 import 'settings_screen.dart';
 
@@ -171,7 +173,7 @@ class HomeScreen extends ConsumerWidget {
                   _QuickAction(
                     icon: Icons.sports_esports_rounded,
                     title: 'Play a game',
-                    subtitle: '8 bots + Stockfish',
+                    subtitle: 'Raw Stockfish + 8 bots',
                     color: const Color(0xFF2E7D5B),
                     onTap: () => onOpenTab(1),
                   ),
@@ -197,6 +199,36 @@ class HomeScreen extends ConsumerWidget {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ImportScreen())),
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                borderColor: const Color(RawStockfish.accentColor).withValues(alpha: 0.35),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EngineArenaScreen())),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(RawStockfish.accentColor).withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.memory_rounded, color: Color(RawStockfish.accentColor)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Engine Arena', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                          Text('Watch Raw Stockfish battle a Gambit bot', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
 

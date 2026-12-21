@@ -13,6 +13,7 @@ import '../../domain/chess/chess_game.dart';
 import '../../domain/chess/position_utils.dart';
 import '../../domain/engine/engine_types.dart';
 import '../../domain/engine/evaluation.dart';
+import '../../domain/engine/raw_stockfish.dart';
 import '../../domain/engine/uci_protocol.dart';
 import '../../domain/openings/eco_book.dart';
 import '../../domain/play/play_config.dart';
@@ -66,6 +67,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   Premove? _premove;
   Eval? _liveEvalWhite;
 
+  // Last Raw Stockfish search, shown in the engine-room strip.
+  int? _engineDepth;
+  int? _engineNodes;
+  int? _engineNps;
+  Eval? _engineEvalWhite;
+
   int _botGeneration = 0;
   int _evalGeneration = 0;
   SearchSession? _botSearch;
@@ -76,7 +83,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
 
   List<String> get _sanHistory => _builder.moves.map((m) => m.san).toList(growable: false);
 
-  String get _botName => _bot?.name ?? 'Stockfish 19';
+  String get _botName => _bot?.name ?? RawStockfish.name;
 
   @override
   void initState() {
@@ -165,7 +172,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       if (!mounted || _finished || gen != _botGeneration) return;
 
       final multiPv = bot != null ? BotEngine.multiPvFor(bot, position) : 1;
-      var thinkMs = bot?.thinkTime.inMilliseconds ?? 1600;
+      var thinkMs = bot?.thinkTime.inMilliseconds ?? RawStockfish.clampThinkMs(widget.config.rawThinkMs);
       if (_clock.isEnabled) {
         final remainingMs = (_clock.secondsFor(position.turn) * 1000).round();
         thinkMs = math.min(thinkMs, math.max(60, math.min(remainingMs ~/ 4, 2500)));
@@ -194,8 +201,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
 
       Move? move;
       if (bot == null) {
-        final uci = result.bestMoveUci ?? result.best?.firstMove;
-        if (uci != null) move = EngineMoves.fromEngine(position, uci);
+        move = RawStockfish.chooseMove(position: position, result: result);
+        _engineDepth = result.depth;
+        _engineNodes = result.nodes;
+        final elapsedMs = result.elapsed.inMilliseconds;
+        _engineNps = elapsedMs > 0 ? (result.nodes * 1000 / elapsedMs).round() : null;
+        _engineEvalWhite = result.hasEval ? result.eval : null;
       } else {
         final choice = BotEngine.chooseMove(
           position: position,
@@ -1086,6 +1097,17 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                         ),
                       ),
                     const SizedBox(height: 12),
+                    if (_bot == null && _engineDepth != null && !_finished) ...[
+                      const SizedBox(height: 2),
+                      _EngineRoomStrip(
+                        depth: _engineDepth!,
+                        nodes: _engineNodes ?? 0,
+                        nps: _engineNps,
+                        evalWhite: settings.showEvalBar && !_blindfold ? _engineEvalWhite : null,
+                      ),
+                      const SizedBox(height: 12),
+                    ] else
+                      const SizedBox(height: 12),
 
                     if (!_finished)
                       Wrap(
@@ -1348,6 +1370,84 @@ class _ActionButton extends StatelessWidget {
       ),
       icon: Icon(icon, size: 17),
       label: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+
+/// Compact telemetry from the last Raw Stockfish search.
+class _EngineRoomStrip extends StatelessWidget {
+  const _EngineRoomStrip({
+    required this.depth,
+    required this.nodes,
+    required this.nps,
+    required this.evalWhite,
+  });
+
+  final int depth;
+  final int nodes;
+  final int? nps;
+  final Eval? evalWhite;
+
+  static String _compact(int value) {
+    if (value >= 1000000000) return '${(value / 1000000000).toStringAsFixed(1)}B';
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}k';
+    return '$value';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = const Color(RawStockfish.accentColor);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      borderColor: color.withValues(alpha: 0.35),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.memory_rounded, size: 16, color: color),
+              const SizedBox(width: 6),
+              Text('Engine room · Raw Stockfish', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
+              const Spacer(),
+              if (evalWhite != null)
+                Pill(label: evalWhite!.format(), color: color),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _Metric(label: 'Depth', value: '$depth'),
+              _Metric(label: 'Nodes', value: _compact(nodes)),
+              if (nps != null) _Metric(label: 'Speed', value: '${_compact(nps!)}/s'),
+              const _Metric(label: 'Mode', value: 'Top move'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 10)),
+        ],
+      ),
     );
   }
 }

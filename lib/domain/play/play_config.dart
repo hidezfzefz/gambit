@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 
 import '../chess/chess_game.dart';
+import '../engine/raw_stockfish.dart';
 
 /// Immutable description of a game about to be played.
 class PlayConfig {
@@ -14,6 +15,7 @@ class PlayConfig {
     this.blindfold = false,
     this.source = 'local',
     this.title,
+    this.rawThinkMs = RawStockfish.defaultThinkMs,
   });
 
   /// `null` means "Custom Stockfish" at the user's strength setting. Otherwise
@@ -28,11 +30,26 @@ class PlayConfig {
   final String source;
   final String? title;
 
+  /// Per-move thinking budget for the raw Stockfish opponent.
+  ///
+  /// Ignored when [botId] names a personality: each character has its own
+  /// [BotPersonality.thinkTime]. Always clamped by the engine layer.
+  final int rawThinkMs;
+
   bool get isCustomEngine => botId == null;
+
+  /// True when the opponent is the bare engine rather than a personality.
+  bool get isRawStockfish => botId == null;
 
   String get startFenOrDefault => startFen ?? Chess.initial.fen;
 
-  PlayConfig copyWith({Side? playerSide, TimeControl? timeControl, bool? blindfold}) => PlayConfig(
+  PlayConfig copyWith({
+    Side? playerSide,
+    TimeControl? timeControl,
+    bool? blindfold,
+    int? rawThinkMs,
+  }) =>
+      PlayConfig(
         botId: botId,
         playerSide: playerSide ?? this.playerSide,
         timeControl: timeControl ?? this.timeControl,
@@ -40,6 +57,7 @@ class PlayConfig {
         blindfold: blindfold ?? this.blindfold,
         source: source,
         title: title,
+        rawThinkMs: rawThinkMs ?? this.rawThinkMs,
       );
 }
 

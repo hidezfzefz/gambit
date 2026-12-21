@@ -9,6 +9,7 @@ import '../../core/utils/fen_validator.dart';
 import '../../domain/bots/bot_personality.dart';
 import '../../domain/chess/chess_game.dart';
 import '../../domain/engine/engine_types.dart';
+import '../../domain/engine/raw_stockfish.dart';
 import '../../domain/play/play_config.dart';
 import '../../providers/providers.dart';
 import '../theme.dart';
@@ -31,6 +32,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
   late TimeControl _timeControl;
   String? _startFen;
   late bool _blindfold;
+  EngineThinkPreset _thinkPreset = EngineThinkPreset.balanced;
   bool _initialised = false;
 
   @override
@@ -55,6 +57,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
       timeControl: _timeControl,
       startFen: _startFen,
       blindfold: _blindfold,
+      rawThinkMs: _thinkPreset.movetimeMs,
     );
     await ref.read(settingsProvider.notifier).update((s) => s.copyWith(defaultTimeControl: _timeControl.pgn));
     if (!mounted) return;
@@ -146,11 +149,12 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
               clipBehavior: Clip.none,
               children: [
                 _OpponentCard(
-                  title: 'Stockfish',
+                  title: RawStockfish.name,
                   subtitle: settings.strengthFull ? 'Full strength' : '${settings.strengthElo} Elo',
-                  color: const Color(0xFF2E7D5B),
+                  color: const Color(RawStockfish.accentColor),
                   selected: _botId == null,
-                  badge: 'Custom',
+                  badge: 'Raw',
+                  isEngine: true,
                   onTap: () => setState(() => _botId = null),
                 ),
                 ...BotPersonality.all.map((b) => _OpponentCard(
@@ -176,20 +180,35 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                       Container(
                         width: 40,
                         height: 40,
-                        decoration: BoxDecoration(color: const Color(0xFF2E7D5B).withValues(alpha: 0.14), shape: BoxShape.circle),
-                        child: const Icon(Icons.memory_rounded, color: Color(0xFF2E7D5B)),
+                        decoration: BoxDecoration(
+                          color: const Color(RawStockfish.accentColor).withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.memory_rounded, color: Color(RawStockfish.accentColor)),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Custom Stockfish 19', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                            Text('Set the exact playing strength with UCI_Elo', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                            Text(RawStockfish.fullName, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                            Text('“${RawStockfish.tagline}”', style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
                           ],
                         ),
                       ),
                       Pill(label: '$elo Elo', color: theme.colorScheme.primary),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(RawStockfish.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.35)),
+                  const SizedBox(height: 10),
+                  const Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      Pill(label: 'Top move only', color: Color(RawStockfish.accentColor)),
+                      Pill(label: 'No opening book', color: Color(RawStockfish.accentColor)),
+                      Pill(label: 'No blunders', color: Color(RawStockfish.accentColor)),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -220,6 +239,23 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                     ),
                   ] else
                     Text('Stockfish will search at full strength. Expect a tough game!', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 14),
+                  Text('Thinking time', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  SegmentedButton<EngineThinkPreset>(
+                    segments: [
+                      for (final preset in RawStockfish.thinkPresets)
+                        ButtonSegment(value: preset, label: Text(preset.label)),
+                    ],
+                    selected: {_thinkPreset},
+                    onSelectionChanged: (selection) => setState(() => _thinkPreset = selection.first),
+                    showSelectedIcon: false,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${_thinkPreset.description}. Battery saver caps engine thinking during the game.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
                 ],
               ),
             )
@@ -372,7 +408,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(bot == null ? 'Stockfish 19' : bot.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(bot == null ? RawStockfish.fullName : bot.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(
                       'vs ${settings.playerName}',
@@ -408,6 +444,7 @@ class _OpponentCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.badge,
+    this.isEngine = false,
   });
 
   final String title;
@@ -416,6 +453,7 @@ class _OpponentCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final String? badge;
+  final bool isEngine;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +484,7 @@ class _OpponentCard extends StatelessWidget {
                     height: 42,
                     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                     alignment: Alignment.center,
-                    child: title == 'Stockfish'
+                    child: isEngine
                         ? const Icon(Icons.memory_rounded, color: Colors.white, size: 22)
                         : Text(short, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
                   ),
