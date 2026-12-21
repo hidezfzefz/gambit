@@ -205,7 +205,7 @@ class BoardPainter extends CustomPainter {
 
     // Coordinates.
     if (data.showCoordinates) {
-      final style = TextStyle(fontSize: (c * 0.2).clamp(8.0, 15.0), fontWeight: FontWeight.w800, height: 1.0);
+      final style = TextStyle(fontFamily: 'Roboto', fontSize: (c * 0.2).clamp(8.0, 15.0), fontWeight: FontWeight.w800, height: 1.0);
       for (var file = 0; file < 8; file++) {
         final col = data.flipped ? 7 - file : file;
         final label = String.fromCharCode(0x61 + file);

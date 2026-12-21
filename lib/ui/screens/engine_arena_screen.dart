@@ -353,30 +353,66 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: theme.brightness == Brightness.dark
+                  ? const [Color(0xFF334C5C), Color(0xFF1E2C37)]
+                  : const [Color(0xFF3F6074), Color(0xFF243946)],
+            ),
+            boxShadow: [
+              BoxShadow(color: const Color(0xFF243946).withValues(alpha: 0.3), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -8),
+            ],
+          ),
+          child: Stack(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(RawStockfish.accentColor).withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
+              Positioned(
+                right: -14,
+                top: -18,
+                child: Transform.rotate(
+                  angle: 0.14,
+                  child: Text(
+                    '♞',
+                    style: TextStyle(fontFamily: 'GambitPieces', fontSize: 120, color: Colors.white.withValues(alpha: 0.08), height: 1),
+                  ),
                 ),
-                child: const Icon(Icons.memory_rounded, color: Color(RawStockfish.accentColor)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Raw Stockfish vs a Gambit bot', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Watch the bare engine take on a personality. Raw Stockfish always plays the top move '
-                      'at $strengthLabel; the bot brings its own style, book and the occasional human error.',
-                      style: theme.textTheme.bodySmall?.copyWith(height: 1.35, color: theme.colorScheme.onSurfaceVariant),
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                      ),
+                      child: const Icon(Icons.memory_rounded, color: Colors.white, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Raw Stockfish vs a Gambit bot',
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Watch the bare engine take on a personality. Raw Stockfish always plays the top move '
+                            'at $strengthLabel; the bot brings its own style, book and the occasional human error.',
+                            style: theme.textTheme.bodySmall?.copyWith(height: 1.35, color: Colors.white.withValues(alpha: 0.84)),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -402,21 +438,32 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                   ),
                 ),
                 selected: _setup.opponentId == candidate.id,
+                showCheckmark: false,
                 onSelected: (_) => setState(() => _setup = _setup.copyWith(opponentId: candidate.id)),
               ),
           ],
         ),
         const SizedBox(height: 12),
         AppCard(
+          borderColor: Color(bot.accentColor).withValues(alpha: 0.3),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(bot.accentColor).withValues(alpha: theme.brightness == Brightness.dark ? 0.22 : 0.11),
+              theme.cardTheme.color ?? theme.colorScheme.surface,
+            ],
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: Color(bot.accentColor).withValues(alpha: 0.16),
                   shape: BoxShape.circle,
+                  border: Border.all(color: Color(bot.accentColor).withValues(alpha: 0.4)),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -563,18 +610,22 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         ),
         const SizedBox(height: 22),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: GradientButton(
                 onPressed: _startMatch,
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Start match'),
+                icon: Icons.play_arrow_rounded,
+                label: 'Start match',
+                height: 48,
+                colors: const [Color(0xFF4A7188), Color(0xFF2C4658)],
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _startGauntlet,
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                 icon: const Icon(Icons.emoji_events_outlined),
                 label: const Text('Run gauntlet'),
               ),
@@ -641,16 +692,33 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
           thinking: _thinking && position.turn == topSide,
         ),
         const SizedBox(height: 8),
-        BoardView(
-          position: position,
-          flipped: flipped,
-          theme: boardTheme,
-          pieceSet: pieceSet,
-          lastMove: _lastMove,
-          checkSquare: checkSquare,
-          showCoordinates: settings.showCoordinates,
-          interactive: false,
-          semanticLabel: 'Engine Arena board, ${position.turn == Side.white ? 'White' : 'Black'} to move',
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(19),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.32 : 0.13),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+                spreadRadius: -6,
+              ),
+            ],
+          ),
+          child: BoardView(
+            position: position,
+            flipped: flipped,
+            theme: boardTheme,
+            pieceSet: pieceSet,
+            lastMove: _lastMove,
+            checkSquare: checkSquare,
+            showCoordinates: settings.showCoordinates,
+            interactive: false,
+            borderRadius: 16,
+            semanticLabel: 'Engine Arena board, ${position.turn == Side.white ? 'White' : 'Black'} to move',
+          ),
         ),
         const SizedBox(height: 8),
         _ArenaPlayerBar(
@@ -835,16 +903,31 @@ class _ArenaPlayerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: active ? color.withValues(alpha: 0.10) : theme.cardTheme.color,
-        borderRadius: BorderRadius.circular(14),
+        color: active ? null : surface,
+        gradient: active
+            ? LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [color.withValues(alpha: isDark ? 0.28 : 0.18), color.withValues(alpha: isDark ? 0.1 : 0.06)],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: active ? color.withValues(alpha: 0.55) : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          color: active ? color.withValues(alpha: 0.6) : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
           width: active ? 1.4 : 1,
         ),
+        boxShadow: active
+            ? [
+                BoxShadow(color: color.withValues(alpha: isDark ? 0.25 : 0.16), blurRadius: 14, offset: const Offset(0, 5), spreadRadius: -6),
+              ]
+            : null,
       ),
       child: Row(
         children: [
@@ -854,6 +937,7 @@ class _ArenaPlayerBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.16),
               shape: BoxShape.circle,
+              border: Border.all(color: color.withValues(alpha: active ? 0.5 : 0.2)),
             ),
             alignment: Alignment.center,
             child: Icon(isRaw ? Icons.memory_rounded : Icons.smart_toy_outlined, size: 18, color: color),

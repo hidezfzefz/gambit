@@ -112,7 +112,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 0.86,
+                  childAspectRatio: 0.8,
                   children: BoardTheme.all.map((t) {
                     final selected = t.id == settings.boardThemeId;
                     return _PickerTile(

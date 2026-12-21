@@ -143,10 +143,11 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
         children: [
           const SectionHeader('Opponent', subtitle: 'Pick a personality or set Stockfish\'s exact strength'),
           SizedBox(
-            height: 118,
+            height: 128,
             child: ListView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
+              padding: const EdgeInsets.symmetric(vertical: 4),
               children: [
                 _OpponentCard(
                   title: RawStockfish.name,
@@ -168,25 +169,41 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
           if (bot == null)
             AppCard(
+              borderColor: const Color(RawStockfish.accentColor).withValues(alpha: 0.3),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(RawStockfish.accentColor).withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
+                  theme.cardTheme.color ?? theme.colorScheme.surface,
+                ],
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(RawStockfish.accentColor).withValues(alpha: 0.14),
                           shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF4A6C80), Color(RawStockfish.accentColor)],
+                          ),
+                          boxShadow: [
+                            BoxShadow(color: const Color(RawStockfish.accentColor).withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4),
+                          ],
                         ),
-                        child: const Icon(Icons.memory_rounded, color: Color(RawStockfish.accentColor)),
+                        child: const Icon(Icons.memory_rounded, color: Colors.white, size: 23),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -261,15 +278,34 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
             )
           else
             AppCard(
+              borderColor: Color(bot.accentColor).withValues(alpha: 0.3),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(bot.accentColor).withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
+                  theme.cardTheme.color ?? theme.colorScheme.surface,
+                ],
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: BoxDecoration(color: Color(bot.accentColor).withValues(alpha: 0.16), shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(bot.accentColor), Color.lerp(Color(bot.accentColor), Colors.white, 0.24)!],
+                      ),
+                      boxShadow: [
+                        BoxShadow(color: Color(bot.accentColor).withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4),
+                      ],
+                    ),
                     alignment: Alignment.center,
-                    child: Text(bot.name.characters.first, style: theme.textTheme.titleLarge?.copyWith(color: Color(bot.accentColor), fontWeight: FontWeight.w900)),
+                    child: Text(bot.name.characters.first, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -333,6 +369,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                 label: Text(tc.isUnlimited ? 'Casual' : tc.label),
                 avatar: Icon(tc.isUnlimited ? Icons.all_inclusive_rounded : Icons.timer_outlined, size: 16),
                 selected: selected,
+                showCheckmark: false,
                 onSelected: (_) => setState(() => _timeControl = tc),
               );
             }).toList(),
@@ -385,50 +422,96 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
           ),
           const SizedBox(height: 16),
 
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    height: 84,
-                    child: MiniBoard(
-                      position: FenValidator.check(_startFen ?? Chess.initial.fen).position ?? Chess.initial,
-                      theme: boardTheme,
-                      pieceSet: pieceSet,
-                      showCoordinates: false,
-                      blindfold: _blindfold,
-                      flipped: _colorChoice == 'black',
-                    ),
+          const SectionHeader('Match preview'),
+          AppCard(
+            padding: const EdgeInsets.all(14),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                (bot == null ? const Color(RawStockfish.accentColor) : Color(bot.accentColor)).withValues(alpha: theme.brightness == Brightness.dark ? 0.2 : 0.09),
+                theme.cardTheme.color ?? theme.colorScheme.surface,
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7)),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.1), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: MiniBoard(
+                    position: FenValidator.check(_startFen ?? Chess.initial.fen).position ?? Chess.initial,
+                    theme: boardTheme,
+                    pieceSet: pieceSet,
+                    showCoordinates: false,
+                    blindfold: _blindfold,
+                    flipped: _colorChoice == 'black',
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(bot == null ? RawStockfish.fullName : bot.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text(
-                      'vs ${settings.playerName}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _timeControl.isUnlimited ? 'Casual · no clock' : _timeControl.label,
-                      style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(bot == null ? RawStockfish.fullName : bot.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Icon(Icons.person_outline_rounded, size: 15, color: theme.colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              'vs ${settings.playerName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          Pill(
+                            label: _timeControl.isUnlimited ? 'Casual · no clock' : _timeControl.label,
+                            color: theme.colorScheme.primary,
+                            icon: _timeControl.isUnlimited ? Icons.all_inclusive_rounded : Icons.timer_outlined,
+                          ),
+                          Pill(
+                            label: switch (_colorChoice) {
+                              'white' => 'White pieces',
+                              'black' => 'Black pieces',
+                              _ => 'Random colour',
+                            },
+                            color: const Color(0xFF2F6FD8),
+                          ),
+                          if (_startFen != null) const Pill(label: 'Custom FEN', color: Color(0xFF8E5AC8)),
+                          if (_blindfold) const Pill(label: 'Blindfold', color: Color(0xFFD9343A)),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _startGame,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Start game'),
+          SizedBox(
+            width: double.infinity,
+            child: GradientButton(
+              onPressed: _startGame,
+              icon: Icons.play_arrow_rounded,
+              label: 'Start game',
+            ),
           ),
         ],
       ),
@@ -458,52 +541,124 @@ class _OpponentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final short = title.split(' ').map((w) => w.isEmpty ? '' : w[0]).take(2).join();
+    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
     return Padding(
       padding: const EdgeInsets.only(right: 10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 112,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.14) : theme.cardTheme.color,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: selected ? color : theme.colorScheme.outlineVariant.withValues(alpha: 0.55), width: selected ? 2 : 1),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
+      child: AnimatedScale(
+        scale: selected ? 1.035 : 1,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              width: 116,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    color.withValues(alpha: selected ? (isDark ? 0.3 : 0.18) : (isDark ? 0.1 : 0.05)),
+                    surface,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: selected ? color : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  width: selected ? 2 : 1,
+                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: color.withValues(alpha: isDark ? 0.3 : 0.22),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                          spreadRadius: -5,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                    alignment: Alignment.center,
-                    child: isEngine
-                        ? const Icon(Icons.memory_rounded, color: Colors.white, size: 22)
-                        : Text(short, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
-                  ),
-                  if (badge != null)
-                    Positioned(
-                      right: -16,
-                      top: -6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-                        child: Text(badge!, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800)),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [color, Color.lerp(color, Colors.white, 0.26)!],
+                          ),
+                          boxShadow: [
+                            BoxShadow(color: color.withValues(alpha: 0.32), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -3),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: isEngine
+                            ? const Icon(Icons.memory_rounded, color: Colors.white, size: 22)
+                            : Text(short, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
                       ),
+                      if (badge != null)
+                        Positioned(
+                          right: -16,
+                          top: -6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: surface, width: 1.5),
+                            ),
+                            child: Text(badge!, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800)),
+                          ),
+                        ),
+                      if (selected)
+                        Positioned(
+                          right: -4,
+                          bottom: -2,
+                          child: Container(
+                            width: 17,
+                            height: 17,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: surface, width: 1.8),
+                            ),
+                            child: const Icon(Icons.check_rounded, size: 11, color: Colors.white),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                      color: selected ? (isDark ? Color.lerp(color, Colors.white, 0.42)! : color) : theme.colorScheme.onSurface,
                     ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant),
+                  ),
                 ],
               ),
-              const SizedBox(height: 7),
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
-              Text(subtitle, style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
-            ],
+            ),
           ),
         ),
       ),

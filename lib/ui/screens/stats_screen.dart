@@ -36,8 +36,14 @@ class StatsScreen extends ConsumerWidget {
           children: [
             // ── Rating ────────────────────────────────────────────────
             AppCard(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: theme.brightness == Brightness.dark ? 0.28 : 0.42),
-              borderColor: theme.colorScheme.primary.withValues(alpha: 0.2),
+              borderColor: theme.colorScheme.primary.withValues(alpha: 0.35),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: theme.brightness == Brightness.dark
+                    ? const [Color(0xFF1B6C54), Color(0xFF0E3B31)]
+                    : const [Color(0xFF1F8A66), Color(0xFF145140)],
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -48,18 +54,28 @@ class StatsScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('GAMBIT RATING', style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant)),
+                            Text(
+                              'GAMBIT RATING',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                letterSpacing: 1.3,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white.withValues(alpha: 0.72),
+                              ),
+                            ),
                             const SizedBox(height: 2),
-                            Text('${stats.rating}', style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w900, height: 1.0)),
-                            const SizedBox(height: 4),
+                            Text(
+                              '${stats.rating}',
+                              style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w900, height: 1.0, color: Colors.white, letterSpacing: -1),
+                            ),
+                            const SizedBox(height: 5),
                             Text(
                               'Peak ${stats.peakRating} · ${stats.gamesPlayed} game${stats.gamesPlayed == 1 ? '' : 's'} played',
-                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                              style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.78)),
                             ),
                           ],
                         ),
                       ),
-                      _StreakBadge(streak: stats.currentStreak),
+                      _StreakBadge(streak: stats.currentStreak, onDark: true),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -67,22 +83,22 @@ class StatsScreen extends ConsumerWidget {
                     SparkLine(
                       values: stats.ratingHistory.map((p) => p.rating.toDouble()).toList(),
                       height: 56,
-                      color: theme.colorScheme.primary,
+                      color: const Color(0xFFF4C768),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Text('${stats.ratingHistory.first.rating}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        Text('${stats.ratingHistory.first.rating}', style: theme.textTheme.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
                         const Spacer(),
-                        _RatingDelta(history: stats.ratingHistory),
+                        _RatingDelta(history: stats.ratingHistory, onDark: true),
                         const Spacer(),
-                        Text('${stats.ratingHistory.last.rating}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        Text('${stats.ratingHistory.last.rating}', style: theme.textTheme.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
                       ],
                     ),
                   ] else
                     Text(
                       'Play and finish games to start building your rating trend.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.78)),
                     ),
                 ],
               ),
@@ -322,16 +338,21 @@ class StatsScreen extends ConsumerWidget {
 }
 
 class _RatingDelta extends StatelessWidget {
-  const _RatingDelta({required this.history});
+  const _RatingDelta({required this.history, this.onDark = false});
 
   final List<RatingPoint> history;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (history.length < 2) return const SizedBox.shrink();
     final delta = history.last.rating - history.first.rating;
-    final color = delta > 0 ? const Color(0xFF2E8B57) : (delta < 0 ? const Color(0xFFD9343A) : theme.colorScheme.onSurfaceVariant);
+    final color = onDark
+        ? const Color(0xFFF4C768)
+        : (delta > 0
+            ? const Color(0xFF2E8B57)
+            : (delta < 0 ? const Color(0xFFD9343A) : theme.colorScheme.onSurfaceVariant));
     final label = delta > 0 ? '+$delta' : '$delta';
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -339,36 +360,45 @@ class _RatingDelta extends StatelessWidget {
         if (delta != 0)
           Icon(delta > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 14, color: color),
         const SizedBox(width: 2),
-        Text('$label since first game', style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w800)),
+        Text(
+          '$label since first game',
+          style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }
 }
 
 class _StreakBadge extends StatelessWidget {
-  const _StreakBadge({required this.streak});
+  const _StreakBadge({required this.streak, this.onDark = false});
 
   final int streak;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = streak > 0 ? const Color(0xFFD9891A) : theme.colorScheme.onSurfaceVariant;
+    final color = onDark
+        ? const Color(0xFFF4C768)
+        : (streak > 0 ? const Color(0xFFD9891A) : theme.colorScheme.onSurfaceVariant);
     final units = streak == 1 ? 'day' : 'days';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: onDark ? Colors.white.withValues(alpha: 0.14) : color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: onDark ? Colors.white.withValues(alpha: 0.22) : color.withValues(alpha: 0.35)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.local_fire_department_rounded, color: color, size: 22),
           const SizedBox(height: 2),
-          Text('$streak', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, color: color, height: 1.0)),
-          Text('$units streak', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text('$streak', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, color: onDark ? Colors.white : color, height: 1.0)),
+          Text(
+            '$units streak',
+            style: theme.textTheme.labelSmall?.copyWith(color: onDark ? Colors.white.withValues(alpha: 0.75) : theme.colorScheme.onSurfaceVariant),
+          ),
         ],
       ),
     );

@@ -109,25 +109,40 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           children: [
             if (games.isNotEmpty)
               AppCard(
-                color: theme.colorScheme.primaryContainer.withValues(alpha: theme.brightness == Brightness.dark ? 0.28 : 0.45),
-                borderColor: theme.colorScheme.primary.withValues(alpha: 0.2),
+                borderColor: const Color(0xFF2F6FD8).withValues(alpha: 0.3),
                 padding: const EdgeInsets.all(14),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: theme.brightness == Brightness.dark
+                      ? const [Color(0xFF2A4E8C), Color(0xFF1B2F55)]
+                      : const [Color(0xFF3A7FE0), Color(0xFF2457B0)],
+                ),
                 child: Row(
                   children: [
-                    Icon(Icons.auto_graph_rounded, color: theme.colorScheme.primary, size: 22),
-                    const SizedBox(width: 10),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                      ),
+                      child: const Icon(Icons.auto_graph_rounded, color: Colors.white, size: 21),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             '${games.length} game${games.length == 1 ? '' : 's'} · $reviewedCount analysed',
-                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: Colors.white),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             'Open a game and tap Analyse to get accuracy, move labels, best-line arrows and puzzles from your mistakes.',
-                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.3),
+                            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.84), height: 1.3),
                           ),
                         ],
                       ),

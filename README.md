@@ -71,6 +71,18 @@ Built with Flutter (SDK 3.50.3 / Dart 3.14.3), Riverpod, `dartchess` for rules a
 - Six board themes, four piece sets, three sound packs (wood, glass, arcade), dark/light/
   system theme, daily streak, rating and accuracy trends, and most-played openings.
 
+### Interface
+- One Material 3 theme in emerald and gold, with a tighter type scale and tuned cards,
+  buttons, chips, segmented controls, sliders and the navigation bar.
+- Press-responsive cards, soft shadows, gradient hero surfaces on Home, Play setup,
+  Train, Stats, Review and Engine Arena, plus a staggered entrance on Home.
+- Chess-specific polish: a framed board, active-player strips with material advantage,
+  an animated eval bar, a smoothed evaluation graph with critical-moment markers, board
+  thumbnails in recent games and a result panel with clear share actions.
+- Fade-through page transitions and light/dark parity. Every main screen was checked at
+  390 × 844 by rendering golden previews during development (the temporary preview
+  harness is not part of the shipped app or test suite).
+
 ## Architecture
 
 ```
@@ -135,8 +147,10 @@ What was actually verified in this environment (Linux host):
   [v1.0.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.0.0) was the first,
   [v1.1.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.1.0) added Raw Stockfish
   opponent mode, thinking presets, engine-room telemetry and Engine Arena, and
-  [v1.2.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.2.0) adds the persistent
-  Arena head-to-head ledger and the eight-bot Gauntlet.
+  [v1.2.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.2.0) added the persistent
+  Arena head-to-head ledger and the eight-bot Gauntlet, and
+  [v1.3.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.3.0) is the interface
+  refresh (theme, typography, gradient surfaces, board framing and result panel).
 
 Limitations to be aware of:
 
