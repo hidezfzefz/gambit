@@ -99,7 +99,14 @@ What was actually verified in this environment (Linux host):
   evaluation math, game review, PGN import/export, the ECO book, bots, puzzle/SRS logic,
   clocks/rules/premoves and stats, storage repositories, online import parsing,
   GIF encoding, plus widget smoke tests of the app shell and theme.
-- See the build notes below for the Android build status.
+- `flutter build apk --release` — **succeeded** locally on Linux: `app-release.apk`
+  (75.6 MB universal APK; `arm64-v8a`, `armeabi-v7a` and `x86_64`, each bundling
+  `libmultistockfish_chess.so`, `libmultistockfish_light.so` and
+  `libmultistockfish_variant.so`), APK signature and badging verified with
+  `apksigner`/`aapt2`. The same workflow is automated in
+  `.github/workflows/android-apk.yml` (GitHub Actions → artifact `gambit-android-apk`).
+- **Release**: [v1.0.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.0.0)
+  publishes the Android APK as `app-release.apk` for direct sideloading.
 
 Limitations to be aware of:
 
@@ -112,10 +119,14 @@ Limitations to be aware of:
 - **Online import is the only networked feature**; use of Lichess/Chess.com public
   endpoints depends on those services being reachable and changing their APIs is out of
   our control. All import errors are surfaced as readable messages.
+- **Release APK is signed with the Android debug key** (the template release config),
+  so it installs for sideloading/testing but is not suitable for Play Store
+  distribution without a real release keystore.
 - **Not runtime-verified on a device**: the native Stockfish binary inside
   `multistockfish`, audio playback, haptics, share sheets and the engine's behavior
-  under real Android/iOS backgrounding were implemented and analyzed but not exercised
-  on hardware here. Tests use `FakeChessEngine` for the engine boundary.
+  under real Android/iOS backgrounding were implemented, analyzed and compiled into
+  the APK but not exercised on hardware/emulator here. Tests use `FakeChessEngine`
+  for the engine boundary.
 - **iOS was not built** — building iOS requires macOS/Xcode, which this Linux
   environment does not provide.
 - Piece sets are **four rendering styles of the same bundled Noto Sans Symbols 2
