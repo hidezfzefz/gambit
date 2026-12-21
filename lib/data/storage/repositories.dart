@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../domain/chess/chess_game.dart';
 import '../../domain/engine/engine_types.dart';
+import '../../domain/exhibition/arena_ledger.dart';
 import '../../domain/training/puzzle.dart';
 import '../../domain/stats/player_stats.dart';
 import 'json_store.dart';
@@ -333,3 +334,32 @@ List<ChessGame> filterGames(
 
 /// Convenience for mapping arbitrary bot Elo: personality lookup tolerance.
 int botEloFor(StrengthSetting strength) => strength.fullStrength ? StrengthSetting.maxElo : strength.clampedElo;
+
+
+/// Loads/saves the Engine Arena head-to-head ledger.
+class ArenaLedgerRepository {
+  ArenaLedgerRepository(this._store);
+
+  final JsonDocumentStore _store;
+  static const String _key = 'arena_ledger';
+  ArenaLedger? _cache;
+
+  Future<ArenaLedger> load({bool force = false}) async {
+    final cached = _cache;
+    if (cached != null && !force) return cached;
+    final doc = await _store.read(_key);
+    ArenaLedger ledger;
+    try {
+      ledger = doc == null ? const ArenaLedger() : ArenaLedger.fromJson(doc);
+    } catch (_) {
+      ledger = const ArenaLedger();
+    }
+    _cache = ledger;
+    return ledger;
+  }
+
+  Future<void> save(ArenaLedger ledger) async {
+    _cache = ledger;
+    await _store.write(_key, ledger.toJson());
+  }
+}

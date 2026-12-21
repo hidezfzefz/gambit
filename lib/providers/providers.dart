@@ -10,6 +10,7 @@ import '../data/storage/json_store.dart';
 import '../data/storage/repositories.dart';
 import '../domain/chess/chess_game.dart';
 import '../domain/engine/engine_types.dart';
+import '../domain/exhibition/arena_ledger.dart';
 import '../domain/review/game_review.dart';
 import '../domain/stats/player_stats.dart';
 import '../domain/training/puzzle.dart';
@@ -36,6 +37,10 @@ final trainingRepositoryProvider = Provider<TrainingRepository>(
 
 final statsRepositoryProvider = Provider<StatsRepository>(
   (ref) => StatsRepository(ref.watch(jsonStoreProvider)),
+);
+
+final arenaLedgerRepositoryProvider = Provider<ArenaLedgerRepository>(
+  (ref) => ArenaLedgerRepository(ref.watch(jsonStoreProvider)),
 );
 
 int _deviceCpuCount() {
@@ -338,6 +343,43 @@ class StatsController extends Notifier<PlayerStats> {
 
   Future<void> reset() async {
     await _commit(const PlayerStats());
+  }
+}
+
+// ── Engine Arena ledger ───────────────────────────────────────────────────
+
+final arenaLedgerProvider = NotifierProvider<ArenaLeaderController, ArenaLedger>(ArenaLeaderController.new);
+
+class ArenaLeaderController extends Notifier<ArenaLedger> {
+  @override
+  ArenaLedger build() {
+    Future.microtask(refresh);
+    return const ArenaLedger();
+  }
+
+  Future<void> refresh() async {
+    try {
+      final ledger = await ref.read(arenaLedgerRepositoryProvider).load(force: true);
+      if (ref.mounted) state = ledger;
+    } catch (_) {}
+  }
+
+  /// Adds one completed Arena match to the ledger and persists it.
+  Future<void> record({required String opponentId, required ArenaOutcome outcome}) async {
+    final next = state.withResult(opponentId, outcome);
+    if (ref.mounted) state = next;
+    try {
+      await ref.read(arenaLedgerRepositoryProvider).save(next);
+    } catch (_) {
+      // Keep the in-memory ledger for this session even if disk is unavailable.
+    }
+  }
+
+  Future<void> reset() async {
+    if (ref.mounted) state = const ArenaLedger();
+    try {
+      await ref.read(arenaLedgerRepositoryProvider).save(const ArenaLedger());
+    } catch (_) {}
   }
 }
 

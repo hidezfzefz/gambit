@@ -10,6 +10,7 @@ import '../../domain/chess/chess_game.dart';
 import '../../domain/chess/position_utils.dart';
 import '../../domain/engine/engine_types.dart';
 import '../../domain/engine/raw_stockfish.dart';
+import '../../domain/exhibition/arena_ledger.dart';
 import '../../domain/exhibition/engine_arena.dart';
 import '../../domain/play/play_logic.dart';
 import '../../providers/providers.dart';
@@ -43,6 +44,13 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
   Side? _lastMover;
   ({Square from, Square to})? _lastMove;
 
+  // Gauntlet: Raw Stockfish plays every personality once, alternating colours.
+  bool _gauntlet = false;
+  List<ExhibitionSetup> _queue = const [];
+  int _queueIndex = 0;
+  List<GauntletResult> _gauntletResults = const [];
+  bool _recorded = false;
+
   int _generation = 0;
   SearchSession? _session;
 
@@ -53,7 +61,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
     super.dispose();
   }
 
-  void _startMatch() {
+  void _beginMatch() {
     _generation++;
     _session?.cancel();
     setState(() {
@@ -66,8 +74,34 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
       _lastChoice = null;
       _lastMover = null;
       _lastMove = null;
+      _recorded = false;
     });
     unawaited(_runMatch(_generation));
+  }
+
+  void _startMatch() {
+    _gauntlet = false;
+    _queue = const [];
+    _queueIndex = 0;
+    _gauntletResults = const [];
+    _beginMatch();
+  }
+
+  void _startGauntlet() {
+    final fixtures = ArenaGauntlet.fixtures(base: _setup);
+    _gauntlet = true;
+    _queue = fixtures;
+    _queueIndex = 0;
+    _gauntletResults = const [];
+    _setup = fixtures.first;
+    _beginMatch();
+  }
+
+  void _nextGauntletMatch() {
+    if (!_gauntlet || _queueIndex + 1 >= _queue.length) return;
+    _queueIndex++;
+    _setup = _queue[_queueIndex];
+    _beginMatch();
   }
 
   void _stopMatch() {
@@ -77,6 +111,9 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
     setState(() {
       _started = false;
       _thinking = false;
+      _gauntlet = false;
+      _queue = const [];
+      _queueIndex = 0;
     });
   }
 
@@ -88,7 +125,27 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
       _started = false;
       _thinking = false;
       _finished = false;
+      _gauntlet = false;
+      _queue = const [];
+      _queueIndex = 0;
     });
+  }
+
+  /// Saves a finished match to the persistent ledger and the gauntlet summary.
+  void _recordResult(EndState end) {
+    if (_recorded) return;
+    _recorded = true;
+    final outcome = ArenaLedger.outcomeFor(end: end, setup: _setup);
+    unawaited(ref.read(arenaLedgerProvider.notifier).record(
+          opponentId: _setup.opponentId,
+          outcome: outcome,
+        ));
+    if (_gauntlet) {
+      _gauntletResults = [
+        ..._gauntletResults,
+        GauntletResult(opponentId: _setup.opponentId, outcome: outcome),
+      ];
+    }
   }
 
   Future<void> _runMatch(int gen) async {
@@ -208,6 +265,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         ));
 
     final move = choice.move;
+    if (end != null) _recordResult(end);
     setState(() {
       _thinking = false;
       _lastChoice = choice;
@@ -222,11 +280,29 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
 
   void _finish(EndState end) {
     if (!mounted) return;
+    _recordResult(end);
     setState(() {
       _thinking = false;
       _finished = true;
       _endState = end;
     });
+  }
+
+  Future<void> _confirmResetLedger() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset head-to-head?'),
+        content: const Text('This clears every saved Engine Arena result between Raw Stockfish and the eight bots.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Reset')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await ref.read(arenaLedgerProvider.notifier).reset();
+    }
   }
 
   String _resultText() {
@@ -270,6 +346,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
 
   Widget _buildSetup(BuildContext context, ThemeData theme) {
     final settings = ref.watch(settingsProvider);
+    final ledger = ref.watch(arenaLedgerProvider);
     final strengthLabel = settings.strengthFull ? 'Full strength' : '${settings.strengthElo} Elo';
     final bot = _setup.opponent;
 
@@ -379,6 +456,73 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         ),
         const SizedBox(height: 18),
 
+        SectionHeader(
+          'Head-to-head',
+          subtitle: 'Raw Stockfish vs each bot — wins · draws · losses',
+          trailing: ledger.isEmpty ? null : TextButton(onPressed: _confirmResetLedger, child: const Text('Reset')),
+        ),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Column(
+            children: [
+              for (var i = 0; i < BotPersonality.all.length; i++) ...[
+                if (i > 0) Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4)),
+                Builder(builder: (context) {
+                  final candidate = BotPersonality.all[i];
+                  final record = ledger.recordFor(candidate.id);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: Color(candidate.accentColor).withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            candidate.name.characters.first,
+                            style: TextStyle(color: Color(candidate.accentColor), fontWeight: FontWeight.w900, fontSize: 11),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(candidate.name, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+                        ),
+                        Text(
+                          record.games == 0 ? '—' : '${record.label}  ·  ${record.games} g',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: record.games == 0 ? FontWeight.w500 : FontWeight.w800,
+                            color: record.games == 0 ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+              Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
+                  children: [
+                    Text('Total', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    const Spacer(),
+                    Text(
+                      ledger.isEmpty ? 'No Arena games yet' : '${ledger.rawWins}W · ${ledger.draws}D · ${ledger.botWins}L',
+                      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
         const SectionHeader('Match settings'),
         Text('Raw Stockfish plays', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
@@ -418,13 +562,29 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
           showSelectedIcon: false,
         ),
         const SizedBox(height: 22),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: _startMatch,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Start match'),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _startMatch,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Start match'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _startGauntlet,
+                icon: const Icon(Icons.emoji_events_outlined),
+                label: const Text('Run gauntlet'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'A gauntlet plays all eight bots once, alternating colours. Every finished match is added to the head-to-head table above.',
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -455,6 +615,22 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
 
     return Column(
       children: [
+        if (_gauntlet) ...[
+          Row(
+            children: [
+              Pill(
+                label: 'Gauntlet · Match ${_queueIndex + 1} of ${_queue.length}',
+                color: const Color(RawStockfish.accentColor),
+              ),
+              const Spacer(),
+              Text(
+                'Raw Stockfish ${setup.rawPlaysWhite ? 'White' : 'Black'}',
+                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         _ArenaPlayerBar(
           side: topSide,
           name: setup.nameFor(topSide),
@@ -557,25 +733,75 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         ],
         const SizedBox(height: 14),
         if (_finished) ...[
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _startMatch,
-                  icon: const Icon(Icons.replay_rounded),
-                  label: const Text('Rematch'),
-                ),
+          if (_gauntlet) ...[
+            if (_queueIndex + 1 < _queue.length) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _nextGauntletMatch,
+                      icon: const Icon(Icons.skip_next_rounded),
+                      label: const Text('Next match'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _changeSetup,
+                      icon: const Icon(Icons.tune_rounded),
+                      label: const Text('End gauntlet'),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _changeSetup,
-                  icon: const Icon(Icons.tune_rounded),
-                  label: const Text('Change match'),
-                ),
+              const SizedBox(height: 8),
+              Text(
+                'Next: ${BotPersonality.byId(_queue[_queueIndex + 1].opponentId).name} · Raw Stockfish plays ${_queue[_queueIndex + 1].rawPlaysWhite ? 'White' : 'Black'}',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ] else ...[
+              _GauntletSummaryCard(results: _gauntletResults),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _startGauntlet,
+                      icon: const Icon(Icons.replay_rounded),
+                      label: const Text('Run gauntlet again'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _changeSetup,
+                      icon: const Icon(Icons.tune_rounded),
+                      label: const Text('Change match'),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
+          ] else
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _startMatch,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: const Text('Rematch'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _changeSetup,
+                    icon: const Icon(Icons.tune_rounded),
+                    label: const Text('Change match'),
+                  ),
+                ),
+              ],
+            ),
         ] else
           OutlinedButton.icon(
             onPressed: _stopMatch,
@@ -752,5 +978,83 @@ class _Stat extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+
+/// Scoreboard shown when all eight gauntlet matches are complete.
+class _GauntletSummaryCard extends StatelessWidget {
+  const _GauntletSummaryCard({required this.results});
+
+  final List<GauntletResult> results;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final summary = GauntletSummary(results);
+    const rawColor = Color(RawStockfish.accentColor);
+    return AppCard(
+      borderColor: rawColor.withValues(alpha: 0.35),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.emoji_events_rounded, color: rawColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(summary.complete ? 'Gauntlet complete' : 'Gauntlet in progress', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              ),
+              Pill(
+                label: '${summary.rawWins}W · ${summary.draws}D · ${summary.botWins}L',
+                color: rawColor,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Raw Stockfish vs the eight Gambit personalities',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          for (final bot in BotPersonality.all)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(color: Color(bot.accentColor).withValues(alpha: 0.18), shape: BoxShape.circle),
+                    alignment: Alignment.center,
+                    child: Text(bot.name.characters.first, style: TextStyle(color: Color(bot.accentColor), fontWeight: FontWeight.w900, fontSize: 11)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(bot.name, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600))),
+                  _OutcomePill(outcome: summary.outcomeFor(bot.id)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OutcomePill extends StatelessWidget {
+  const _OutcomePill({required this.outcome});
+
+  final ArenaOutcome? outcome;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = switch (outcome) {
+      ArenaOutcome.rawWin => const Color(0xFF2E8B57),
+      ArenaOutcome.botWin => const Color(0xFFD9343A),
+      ArenaOutcome.draw => const Color(0xFFD9891A),
+      null => theme.colorScheme.onSurfaceVariant,
+    };
+    return Pill(label: outcome?.shortLabel ?? '—', color: color);
   }
 }

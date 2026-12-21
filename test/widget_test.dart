@@ -63,7 +63,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Raw Stockfish vs a Gambit bot'), findsOneWidget);
     expect(find.text('Challenger'), findsOneWidget);
+    expect(find.text('Head-to-head'), findsOneWidget);
+    expect(find.text('No Arena games yet'), findsOneWidget);
     expect(find.text('Start match'), findsOneWidget);
+    expect(find.text('Run gauntlet'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
