@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/import/pgn_codec.dart';
 import '../../domain/chess/chess_game.dart';
 import '../../domain/engine/engine_types.dart';
-import '../../domain/engine/raw_stockfish.dart';
 import '../../domain/exhibition/arena_ledger.dart';
 import '../../domain/stats/player_stats.dart';
 import '../../providers/providers.dart';
@@ -47,20 +46,20 @@ class HomeScreen extends ConsumerWidget {
             await ref.read(arenaLedgerProvider.notifier).refresh();
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Insets.page, 12, Insets.page, 28),
+            padding: const EdgeInsets.fromLTRB(Insets.page, 10, Insets.page, 28),
             children: [
               // ── Masthead ──────────────────────────────────────────────
               Row(
                 children: [
-                  const LogoMark(size: 44),
-                  const SizedBox(width: 12),
+                  const LogoMark(size: 38),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Gambit',
-                          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.7),
+                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
                           'Offline chess · Stockfish 19 inside',
@@ -69,46 +68,48 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  IconButton.filledTonal(
+                  IconButton(
                     tooltip: 'Settings',
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-                    style: IconButton.styleFrom(
-                      backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
-                      foregroundColor: theme.colorScheme.onSurface,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                    ),
-                    icon: const Icon(Icons.settings_outlined, size: 21),
+                    icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              // ── Streak & greeting hero ───────────────────────────────
+              // ── Greeting ──────────────────────────────────────────────
+              Text(
+                '${settings.playerName}, ready for a game?',
+                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Play offline against Stockfish or a friendly bot. No account needed.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 14),
+
+              // ── Weekly activity ───────────────────────────────────────
               Reveal(
-                child: _HeroCard(
-                  greeting: _greeting(today),
-                  playerName: settings.playerName,
+                child: _WeekCard(
                   streak: streak,
                   longestStreak: stats.longestStreak,
                   recentDays: recentDays,
                   todayActive: todayActive(stats, today),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // ── Engine status ────────────────────────────────────────
-              Reveal(
-                delay: const Duration(milliseconds: 40),
-                child: _EngineStatusBar(
-                  status: engineStatus,
-                  onRetry: () => ref.read(engineStatusProvider.notifier).restart(),
-                ),
+              // ── Engine status ─────────────────────────────────────────
+              _EngineStatusRow(
+                status: engineStatus,
+                onRetry: () => ref.read(engineStatusProvider.notifier).restart(),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
-              // ── Quick actions ────────────────────────────────────────
+              // ── Quick actions ─────────────────────────────────────────
               Reveal(
-                delay: const Duration(milliseconds: 80),
+                delay: const Duration(milliseconds: 30),
                 child: Column(
                   children: [
                     const SectionHeader('Quick actions', subtitle: 'Everything works offline'),
@@ -118,34 +119,30 @@ class HomeScreen extends ConsumerWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       mainAxisSpacing: 10,
                       crossAxisSpacing: 10,
-                      childAspectRatio: 1.62,
+                      childAspectRatio: 1.95,
                       children: [
                         _QuickAction(
-                          icon: Icons.sports_esports_rounded,
+                          icon: Icons.play_circle_outline_rounded,
                           title: 'Play a game',
-                          subtitle: 'Stockfish + 8 bots',
-                          color: const Color(0xFF2E7D5B),
+                          subtitle: 'Bot or engine',
                           onTap: () => onOpenTab(1),
                         ),
                         _QuickAction(
-                          icon: Icons.rate_review_rounded,
+                          icon: Icons.fact_check_outlined,
                           title: 'Review a game',
-                          subtitle: 'Accuracy & arrows',
-                          color: const Color(0xFF2F6FD8),
+                          subtitle: 'See your mistakes',
                           onTap: () => onOpenTab(2),
                         ),
                         _QuickAction(
-                          icon: Icons.extension_rounded,
+                          icon: Icons.extension_outlined,
                           title: 'Puzzles',
-                          subtitle: due > 0 ? '$due due for review' : 'Train your tactics',
-                          color: const Color(0xFFD9891A),
+                          subtitle: due > 0 ? '$due due for review' : 'Solve tactics',
                           onTap: () => onOpenTab(3),
                         ),
                         _QuickAction(
                           icon: Icons.file_upload_outlined,
                           title: 'Import',
-                          subtitle: 'PGN, FEN, Lichess',
-                          color: const Color(0xFF8E5AC8),
+                          subtitle: 'PGN, FEN & links',
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ImportScreen())),
                         ),
                       ],
@@ -158,11 +155,19 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
-              // ── Progress ─────────────────────────────────────────────
+              // ── First-time guide ──────────────────────────────────────
+              if (games.isEmpty)
+                const Reveal(
+                  delay: Duration(milliseconds: 60),
+                  child: _GettingStartedCard(),
+                ),
+              if (games.isEmpty) const SizedBox(height: 14),
+
+              // ── Progress ──────────────────────────────────────────────
               Reveal(
-                delay: const Duration(milliseconds: 120),
+                delay: const Duration(milliseconds: 90),
                 child: Column(
                   children: [
                     SectionHeader(
@@ -171,21 +176,26 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     Row(
                       children: [
-                        Expanded(child: StatTile(label: 'Local rating', value: '${stats.rating}', icon: Icons.emoji_events_outlined, accent: const Color(0xFFD9A441))),
+                        Expanded(child: StatTile(label: 'Local rating', value: '${stats.rating}')),
                         const SizedBox(width: 10),
-                        Expanded(child: StatTile(label: 'Avg accuracy', value: stats.averageAccuracy > 0 ? '${stats.averageAccuracy.toStringAsFixed(1)}%' : '—', icon: Icons.track_changes_rounded, accent: const Color(0xFF2F6FD8))),
+                        Expanded(
+                          child: StatTile(
+                            label: 'Avg accuracy',
+                            value: stats.averageAccuracy > 0 ? '${stats.averageAccuracy.toStringAsFixed(1)}%' : '—',
+                          ),
+                        ),
                         const SizedBox(width: 10),
-                        Expanded(child: StatTile(label: 'Puzzles solved', value: '${stats.puzzlesSolved}', icon: Icons.extension_outlined, accent: const Color(0xFFD9891A))),
+                        Expanded(child: StatTile(label: 'Puzzles solved', value: '${stats.puzzlesSolved}')),
                       ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
-              // ── Recent games ─────────────────────────────────────────
+              // ── Recent games ──────────────────────────────────────────
               Reveal(
-                delay: const Duration(milliseconds: 160),
+                delay: const Duration(milliseconds: 120),
                 child: Column(
                   children: [
                     SectionHeader(
@@ -195,13 +205,13 @@ class HomeScreen extends ConsumerWidget {
                     if (games.isEmpty)
                       AppCard(
                         child: EmptyState(
-                          icon: Icons.history_edu_rounded,
+                          icon: Icons.grid_on_rounded,
                           title: 'No games yet',
-                          message: 'Play a bot or import a PGN and it will appear here, ready to review.',
-                          action: GradientButton(
-                            label: 'Start your first game',
-                            icon: Icons.play_arrow_rounded,
+                          message: 'Play a game or import a PGN and it will show up here, ready to review.',
+                          action: FilledButton.icon(
                             onPressed: () => onOpenTab(1),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: const Text('Start your first game'),
                           ),
                         ),
                       )
@@ -215,14 +225,6 @@ class HomeScreen extends ConsumerWidget {
                               onTap: () => onOpenGame(game),
                             ),
                           )),
-                    if (games.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          'Tip: try Raw Stockfish in the Play tab.',
-                          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -234,160 +236,86 @@ class HomeScreen extends ConsumerWidget {
   }
 
   static bool todayActive(PlayerStats stats, DateTime today) => stats.activeOn(today);
-
-  static String _greeting(DateTime time) {
-    final hour = time.hour;
-    if (hour < 5) return 'Late night session';
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
-
-  static String _weekday(DateTime date) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];
 }
 
-/// Gradient greeting card with the weekly activity strip and a faint
-/// chessboard / knight watermark.
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
-    required this.greeting,
-    required this.playerName,
+/// Plain weekly activity card: streak count and seven day markers.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard({
     required this.streak,
     required this.longestStreak,
     required this.recentDays,
     required this.todayActive,
   });
 
-  final String greeting;
-  final String playerName;
   final int streak;
   final int longestStreak;
   final List<({DateTime day, bool active})> recentDays;
   final bool todayActive;
 
+  static String _weekday(DateTime date) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(24);
-    final colors = isDark ? const [Color(0xFF15503F), Color(0xFF0D2C2A)] : const [Color(0xFF1D7E60), Color(0xFF124C3D)];
-    const gold = Color(0xFFF4C768);
-    final muted = Colors.white.withValues(alpha: 0.78);
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF114A3C).withValues(alpha: isDark ? 0.45 : 0.3),
-            blurRadius: 26,
-            offset: const Offset(0, 12),
-            spreadRadius: -10,
-          ),
-        ],
-      ),
-      child: Stack(
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned.fill(child: CustomPaint(painter: _HeroPatternPainter())),
-          Positioned(
-            right: -14,
-            top: -20,
-            child: Transform.rotate(
-              angle: 0.14,
-              child: Text(
-                '♞',
-                style: TextStyle(fontFamily: 'GambitPieces', fontSize: 148, color: Colors.white.withValues(alpha: 0.075), height: 1),
+          Row(
+            children: [
+              Icon(Icons.local_fire_department_outlined, size: 19, color: streak > 0 ? const Color(0xFFC47F1C) : theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 5),
+              Text(
+                streak > 0 ? '$streak-day streak' : 'No active streak',
+                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
               ),
-            ),
+              const Spacer(),
+              if (longestStreak > 0)
+                Text('Longest $longestStreak', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 10),
+          Row(
+            children: List.generate(recentDays.length, (i) {
+              final day = recentDays[i];
+              final isToday = i == recentDays.length - 1;
+              return Expanded(
+                child: Column(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            greeting,
-                            style: theme.textTheme.labelLarge?.copyWith(color: muted, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '$playerName, ready for a game?',
-                            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: -0.4, height: 1.15),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      height: 26,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                        color: day.active ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(7),
+                        border: isToday ? Border.all(color: theme.colorScheme.primary, width: 1.4) : null,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.local_fire_department_rounded, color: streak > 0 ? gold : Colors.white70, size: 23),
-                          const SizedBox(width: 4),
-                          Text('$streak', style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, height: 1)),
-                          const SizedBox(width: 3),
-                          Text('day${streak == 1 ? '' : 's'}', style: theme.textTheme.labelSmall?.copyWith(color: muted)),
-                        ],
+                      alignment: Alignment.center,
+                      child: day.active
+                          ? Icon(Icons.check_rounded, size: 15, color: theme.colorScheme.onPrimary)
+                          : null,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _weekday(day.day),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: isToday ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: List.generate(recentDays.length, (i) {
-                    final day = recentDays[i];
-                    final isToday = i == recentDays.length - 1;
-                    return Expanded(
-                      child: Column(
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOut,
-                            height: 30,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            decoration: BoxDecoration(
-                              color: day.active ? gold : Colors.white.withValues(alpha: 0.13),
-                              borderRadius: BorderRadius.circular(9),
-                              border: isToday ? Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.6) : null,
-                            ),
-                            child: day.active
-                                ? const Icon(Icons.check_rounded, size: 17, color: Color(0xFF143F33))
-                                : null,
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            HomeScreen._weekday(day.day),
-                            style: theme.textTheme.labelSmall?.copyWith(color: isToday ? Colors.white : muted, fontSize: 10, fontWeight: isToday ? FontWeight.w800 : FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  streak > 0
-                      ? (todayActive ? 'Streak secured for today. Longest: $longestStreak days.' : 'Play, solve or review one thing today to keep your streak.')
-                      : 'Play a game, solve a puzzle or review a game to start a streak.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.86), height: 1.3),
-                ),
-              ],
-            ),
+              );
+            }),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            streak > 0
+                ? (todayActive ? 'Today counts. Play, solve a puzzle or review a game to keep it going.' : 'Play, solve a puzzle or review a game today to keep your streak.')
+                : 'Play a game, solve a puzzle or review a game to start a streak.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -395,44 +323,8 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _HeroPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Soft light bloom from the top-left.
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.9, -1.05),
-          radius: 1.35,
-          colors: [Colors.white.withValues(alpha: 0.16), Colors.transparent],
-        ).createShader(Offset.zero & size),
-    );
-    // Faint checkerboard tucked into the bottom-right corner.
-    final paint = Paint()..color = Colors.white.withValues(alpha: 0.045);
-    const cell = 24.0;
-    const cols = 6;
-    const rows = 6;
-    final startX = size.width - cols * cell + 14;
-    final startY = size.height - 2.4 * cell;
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        if ((r + c).isEven) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(Rect.fromLTWH(startX + c * cell, startY + r * cell, cell, cell), const Radius.circular(3)),
-            paint,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _EngineStatusBar extends StatelessWidget {
-  const _EngineStatusBar({required this.status, required this.onRetry});
+class _EngineStatusRow extends StatelessWidget {
+  const _EngineStatusRow({required this.status, required this.onRetry});
 
   final EngineStatus status;
   final VoidCallback onRetry;
@@ -440,94 +332,54 @@ class _EngineStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (String text, Color color, IconData icon, bool showRetry) = switch (status) {
-      EngineStatus.ready || EngineStatus.searching => ('Stockfish 19 ready · offline', const Color(0xFF2E8B57), Icons.memory_rounded, false),
-      EngineStatus.starting || EngineStatus.stopped => ('Starting Stockfish 19…', const Color(0xFFD9891A), Icons.hourglass_top_rounded, false),
-      EngineStatus.failed => ('Engine could not start. Tap to retry.', const Color(0xFFD9343A), Icons.error_outline_rounded, true),
-      EngineStatus.disposed => ('Engine stopped', theme.colorScheme.onSurfaceVariant, Icons.power_settings_new_rounded, false),
+    final (String text, Color color, bool showRetry) = switch (status) {
+      EngineStatus.ready || EngineStatus.searching => ('Stockfish 19 ready · offline', const Color(0xFF2E8B57), false),
+      EngineStatus.starting || EngineStatus.stopped => ('Starting Stockfish 19…', const Color(0xFFC47F1C), false),
+      EngineStatus.failed => ('Engine could not start. Tap to retry.', theme.colorScheme.error, true),
+      EngineStatus.disposed => ('Engine stopped', theme.colorScheme.onSurfaceVariant, false),
     };
-    final isDark = theme.brightness == Brightness.dark;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      onTap: showRetry ? onRetry : null,
-      shadow: false,
-      gradient: LinearGradient(
-        colors: [color.withValues(alpha: isDark ? 0.18 : 0.1), theme.cardTheme.color ?? theme.colorScheme.surface],
-      ),
-      borderColor: color.withValues(alpha: 0.25),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 16, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
-          if (showRetry)
-            Icon(Icons.refresh_rounded, size: 19, color: color)
-          else
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6, spreadRadius: 1)],
-              ),
-            ),
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+          if (showRetry) Icon(Icons.refresh_rounded, size: 18, color: color),
         ],
       ),
     );
+    if (!showRetry) return row;
+    return InkWell(onTap: onRetry, borderRadius: BorderRadius.circular(8), child: row);
   }
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
+  const _QuickAction({required this.icon, required this.title, required this.subtitle, required this.onTap});
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
     return AppCard(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(11),
       onTap: onTap,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [color.withValues(alpha: isDark ? 0.22 : 0.12), surface],
-      ),
-      borderColor: color.withValues(alpha: isDark ? 0.26 : 0.18),
       child: Row(
         children: [
           Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [color, Color.lerp(color, Colors.white, 0.24)!],
-              ),
-              boxShadow: [
-                BoxShadow(color: color.withValues(alpha: 0.32), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -3),
-              ],
+              color: theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: Colors.white, size: 20),
+            child: Icon(icon, color: theme.colorScheme.primary, size: 21),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -535,20 +387,60 @@ class _QuickAction extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 13.5, letterSpacing: -0.1),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   subtitle,
-                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 10.5),
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Plain first-time guide: play, review, then train.
+class _GettingStartedCard extends StatelessWidget {
+  const _GettingStartedCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget step(String number, String text) => Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: theme.colorScheme.primaryContainer, shape: BoxShape.circle),
+                child: Text(number, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onPrimaryContainer)),
+              ),
+              const SizedBox(width: 9),
+              Expanded(child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35))),
+            ],
+          ),
+        );
+    return AppCard(
+      color: theme.colorScheme.surfaceContainerLow,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('New here? Three easy steps', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          step('1', 'Play a game against a bot — Reckless Rita is a friendly first opponent.'),
+          step('2', 'Open Review to see your accuracy and the moves that mattered.'),
+          step('3', 'Train with puzzles made from your own mistakes.'),
         ],
       ),
     );
@@ -564,67 +456,32 @@ class _ArenaBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final raw = const Color(RawStockfish.accentColor);
-    final isDark = theme.brightness == Brightness.dark;
     final record = ledger.isEmpty ? null : '${ledger.rawWins}W · ${ledger.draws}D · ${ledger.botWins}L';
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       onTap: onTap,
-      borderColor: raw.withValues(alpha: 0.45),
-      radius: 20,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: isDark ? const [Color(0xFF334C5C), Color(0xFF1E2C37)] : const [Color(0xFF3F6074), Color(0xFF243946)],
-      ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-            ),
-            child: const Icon(Icons.memory_rounded, color: Colors.white),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(10)),
+            child: Icon(Icons.memory_rounded, color: theme.colorScheme.primary, size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Engine Arena', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: Colors.white)),
-                const SizedBox(height: 2),
+                Text('Engine Arena', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                 Text(
-                  'Watch Raw Stockfish battle a Gambit bot',
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.82)),
+                  record == null ? 'Watch Stockfish play the Gambit bots' : 'Record: $record',
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(record == null ? Icons.play_arrow_rounded : Icons.emoji_events_outlined, size: 16, color: Colors.white),
-                const SizedBox(width: 4),
-                Text(
-                  record ?? 'Watch',
-                  style: theme.textTheme.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 2),
-          Icon(Icons.chevron_right_rounded, color: Colors.white.withValues(alpha: 0.8)),
+          Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
         ],
       ),
     );
@@ -655,21 +512,20 @@ class _RecentGameCard extends StatelessWidget {
     final humanWon = game.playerColor != null && game.result.forSide(game.playerColor!) == GameResult.whiteWins;
     final isDraw = game.result == GameResult.draw;
     final resultLabel = humanWon ? 'Win' : (isDraw ? 'Draw' : 'Loss');
-    final resultTint = humanWon ? const Color(0xFF2E8B57) : (isDraw ? const Color(0xFF7A7A7A) : const Color(0xFFD9343A));
+    final resultTint = humanWon ? const Color(0xFF2E8B57) : (isDraw ? const Color(0xFF6B7A8A) : const Color(0xFFC9584F));
     final finalPosition = _finalPosition();
     return AppCard(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(10),
       onTap: onTap,
-      shadow: false,
       child: Row(
         children: [
           if (finalPosition != null)
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7)),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
               clipBehavior: Clip.antiAlias,
               child: MiniBoard(
@@ -681,27 +537,24 @@ class _RecentGameCard extends StatelessWidget {
             )
           else
             Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: resultTint.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(13)),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(10)),
               alignment: Alignment.center,
-              child: Text(
-                game.resultPgn == '*' ? '…' : game.resultPgn,
-                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900, color: resultTint),
-              ),
+              child: Text(game.resultPgn == '*' ? '—' : game.resultPgn, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${game.white} vs ${game.black}',
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   [
                     friendlyDate(game.createdAt),
@@ -721,7 +574,6 @@ class _RecentGameCard extends StatelessWidget {
           else if (game.source != 'local')
             Pill(
               label: game.source == 'lichess' ? 'Lichess' : (game.source == 'chesscom' ? 'Chess.com' : 'PGN'),
-              color: theme.colorScheme.primary,
             ),
           const SizedBox(width: 2),
           Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),

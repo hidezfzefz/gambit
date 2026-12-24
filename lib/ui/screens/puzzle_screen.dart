@@ -387,13 +387,15 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Pill(label: 'Puzzle ${(_index % _queue!.length) + 1} of ${_queue!.length}', color: theme.colorScheme.primary),
-              const SizedBox(width: 6),
-              Pill(label: '${puzzle.side == Side.white ? 'White' : 'Black'} to move', color: const Color(0xFF2F6FD8)),
-              const Spacer(),
+              Expanded(
+                child: Text(
+                  'Puzzle ${(_index % _queue!.length) + 1} of ${_queue!.length} · ${puzzle.side == Side.white ? 'White' : 'Black'} to move',
+                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
               const Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF2E8B57)),
               const SizedBox(width: 3),
-              Text('$_sessionSolved/$_sessionAttempted', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text('Solved $_sessionSolved/$_sessionAttempted', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
             ],
           ),
           const SizedBox(height: 10),
@@ -421,14 +423,9 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Pill(label: puzzle.kind.label, color: const Color(0xFFD9891A)),
-              const SizedBox(width: 6),
-              Pill(label: '${puzzle.rating} rating', color: theme.colorScheme.onSurfaceVariant),
-              const Spacer(),
-              if (_hintUsed) const Pill(label: 'Hint used', color: Color(0xFF7A4FD0)),
-            ],
+          Text(
+            '${puzzle.kind.label} · ${puzzle.rating} rating${_hintUsed ? ' · hint used' : ''}',
+            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           if (puzzle.sourceGameName != null)
             Padding(
@@ -449,8 +446,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
           if (_feedback != null) ...[
             const SizedBox(height: 12),
             AppCard(
-              borderColor: (_feedbackGood ? const Color(0xFF2E8B57) : (_revealed ? const Color(0xFF2F6FD8) : const Color(0xFFD9891A))).withValues(alpha: 0.55),
-              color: (_feedbackGood ? const Color(0xFF2E8B57) : (_revealed ? const Color(0xFF2F6FD8) : const Color(0xFFD9891A))).withValues(alpha: 0.08),
+              color: theme.colorScheme.surfaceContainerLow,
               padding: const EdgeInsets.all(14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,7 +462,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
                       children: [
                         Text(
                           _feedbackGood ? 'Correct!' : (_revealed ? 'Solution' : 'Not quite'),
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text(_feedback!, style: theme.textTheme.bodySmall?.copyWith(height: 1.35)),

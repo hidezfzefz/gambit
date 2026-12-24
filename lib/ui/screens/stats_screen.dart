@@ -36,19 +36,11 @@ class StatsScreen extends ConsumerWidget {
           children: [
             // ── Rating ────────────────────────────────────────────────
             AppCard(
-              borderColor: theme.colorScheme.primary.withValues(alpha: 0.35),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: theme.brightness == Brightness.dark
-                    ? const [Color(0xFF1B6C54), Color(0xFF0E3B31)]
-                    : const [Color(0xFF1F8A66), Color(0xFF145140)],
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Column(
@@ -57,48 +49,48 @@ class StatsScreen extends ConsumerWidget {
                             Text(
                               'GAMBIT RATING',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                letterSpacing: 1.3,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white.withValues(alpha: 0.72),
+                                letterSpacing: 1.1,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               '${stats.rating}',
-                              style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w900, height: 1.0, color: Colors.white, letterSpacing: -1),
+                              style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, height: 1.05),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 4),
                             Text(
                               'Peak ${stats.peakRating} · ${stats.gamesPlayed} game${stats.gamesPlayed == 1 ? '' : 's'} played',
-                              style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.78)),
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
                         ),
                       ),
-                      _StreakBadge(streak: stats.currentStreak, onDark: true),
+                      _StreakBadge(streak: stats.currentStreak),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   if (hasHistory && stats.ratingHistory.length > 1) ...[
                     SparkLine(
                       values: stats.ratingHistory.map((p) => p.rating.toDouble()).toList(),
-                      height: 56,
-                      color: const Color(0xFFF4C768),
+                      height: 48,
+                      color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Text('${stats.ratingHistory.first.rating}', style: theme.textTheme.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                        Text('${stats.ratingHistory.first.rating}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const Spacer(),
-                        _RatingDelta(history: stats.ratingHistory, onDark: true),
+                        _RatingDelta(history: stats.ratingHistory),
                         const Spacer(),
-                        Text('${stats.ratingHistory.last.rating}', style: theme.textTheme.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                        Text('${stats.ratingHistory.last.rating}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ],
                     ),
                   ] else
                     Text(
                       'Play and finish games to start building your rating trend.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.78)),
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                 ],
               ),
@@ -112,11 +104,11 @@ class StatsScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: StatTile(label: 'Wins', value: '${stats.wins}', icon: Icons.emoji_events_outlined, accent: _win)),
+                      Expanded(child: StatTile(label: 'Wins', value: '${stats.wins}', accent: _win)),
                       const SizedBox(width: 8),
-                      Expanded(child: StatTile(label: 'Draws', value: '${stats.draws}', icon: Icons.handshake_outlined, accent: _draw)),
+                      Expanded(child: StatTile(label: 'Draws', value: '${stats.draws}', accent: _draw)),
                       const SizedBox(width: 8),
-                      Expanded(child: StatTile(label: 'Losses', value: '${stats.losses}', icon: Icons.trending_down_rounded, accent: _loss)),
+                      Expanded(child: StatTile(label: 'Losses', value: '${stats.losses}', accent: _loss)),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -164,7 +156,7 @@ class StatsScreen extends ConsumerWidget {
                           children: [
                             Text(
                               stats.averageAccuracy > 0 ? '${stats.averageAccuracy.toStringAsFixed(1)}%' : '—',
-                              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+                              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(width: 6),
                             Padding(
@@ -221,9 +213,9 @@ class StatsScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      _MiniStat(label: 'Current streak', value: '${stats.currentStreak} day${stats.currentStreak == 1 ? '' : 's'}', color: const Color(0xFFD9891A)),
+                      _MiniStat(label: 'Current streak', value: '${stats.currentStreak} day${stats.currentStreak == 1 ? '' : 's'}'),
                       const SizedBox(width: 16),
-                      _MiniStat(label: 'Longest streak', value: '${stats.longestStreak} day${stats.longestStreak == 1 ? '' : 's'}', color: const Color(0xFF2F6FD8)),
+                      _MiniStat(label: 'Longest streak', value: '${stats.longestStreak} day${stats.longestStreak == 1 ? '' : 's'}'),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -287,16 +279,14 @@ class StatsScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: StatTile(label: 'Attempted', value: '${stats.puzzlesAttempted}', icon: Icons.fact_check_outlined, accent: const Color(0xFF2F6FD8))),
+                      Expanded(child: StatTile(label: 'Attempted', value: '${stats.puzzlesAttempted}')),
                       const SizedBox(width: 8),
-                      Expanded(child: StatTile(label: 'Solved', value: '${stats.puzzlesSolved}', icon: Icons.check_circle_outline_rounded, accent: _win)),
+                      Expanded(child: StatTile(label: 'Solved', value: '${stats.puzzlesSolved}', accent: _win)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: StatTile(
                           label: 'Success',
                           value: stats.puzzlesAttempted == 0 ? '—' : '${stats.puzzleSuccessRate.toStringAsFixed(0)}%',
-                          icon: Icons.percent_rounded,
-                          accent: const Color(0xFF7A4FD0),
                         ),
                       ),
                     ],
@@ -304,9 +294,9 @@ class StatsScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.local_fire_department_rounded, size: 18, color: Color(0xFFD9891A)),
+                      const Icon(Icons.local_fire_department_outlined, size: 18, color: Color(0xFFC47F1C)),
                       const SizedBox(width: 6),
-                      Text('Puzzle streak ${stats.puzzleStreak}', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text('Puzzle streak ${stats.puzzleStreak}', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
                       const Spacer(),
                       Text('Best ${stats.bestPuzzleStreak}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                     ],
@@ -331,104 +321,76 @@ class StatsScreen extends ConsumerWidget {
     return names[day.weekday - 1];
   }
 
-  static Color _openingColor(int i) {
-    const colors = [Color(0xFF2E7D5B), Color(0xFF2F6FD8), Color(0xFFD9891A), Color(0xFF7A4FD0), Color(0xFFC2557A), Color(0xFF3A8A9A)];
-    return colors[i % colors.length];
-  }
+  static Color _openingColor(int i) => const Color(0xFF1B664C);
 }
 
 class _RatingDelta extends StatelessWidget {
-  const _RatingDelta({required this.history, this.onDark = false});
+  const _RatingDelta({required this.history});
 
   final List<RatingPoint> history;
-  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (history.length < 2) return const SizedBox.shrink();
     final delta = history.last.rating - history.first.rating;
-    final color = onDark
-        ? const Color(0xFFF4C768)
-        : (delta > 0
-            ? const Color(0xFF2E8B57)
-            : (delta < 0 ? const Color(0xFFD9343A) : theme.colorScheme.onSurfaceVariant));
+    final color = delta > 0 ? const Color(0xFF2E8B57) : (delta < 0 ? const Color(0xFFC9584F) : theme.colorScheme.onSurfaceVariant);
     final label = delta > 0 ? '+$delta' : '$delta';
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (delta != 0)
-          Icon(delta > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 14, color: color),
+        if (delta != 0) Icon(delta > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 14, color: color),
         const SizedBox(width: 2),
-        Text(
-          '$label since first game',
-          style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w800),
-        ),
+        Text('$label since first game', style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
       ],
     );
   }
 }
 
 class _StreakBadge extends StatelessWidget {
-  const _StreakBadge({required this.streak, this.onDark = false});
+  const _StreakBadge({required this.streak});
 
   final int streak;
-  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = onDark
-        ? const Color(0xFFF4C768)
-        : (streak > 0 ? const Color(0xFFD9891A) : theme.colorScheme.onSurfaceVariant);
+    final color = streak > 0 ? const Color(0xFFC47F1C) : theme.colorScheme.onSurfaceVariant;
     final units = streak == 1 ? 'day' : 'days';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: onDark ? Colors.white.withValues(alpha: 0.14) : color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: onDark ? Colors.white.withValues(alpha: 0.22) : color.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.local_fire_department_rounded, color: color, size: 22),
-          const SizedBox(height: 2),
-          Text('$streak', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, color: onDark ? Colors.white : color, height: 1.0)),
-          Text(
-            '$units streak',
-            style: theme.textTheme.labelSmall?.copyWith(color: onDark ? Colors.white.withValues(alpha: 0.75) : theme.colorScheme.onSurfaceVariant),
-          ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.local_fire_department_outlined, color: color, size: 18),
+            const SizedBox(width: 3),
+            Text('$streak', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ],
+        ),
+        Text('$units streak', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ],
     );
   }
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.value, required this.color});
+  const _MiniStat({required this.label, required this.value});
 
   final String label;
   final String value;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Expanded(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(width: 4, height: 30, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(9))),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                Text(value, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
-              ],
-            ),
-          ),
+          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 1),
+          Text(value, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -462,7 +424,7 @@ class _DayDot extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: isToday ? FontWeight.w900 : FontWeight.w500,
+            fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
             color: isToday ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
           ),
         ),
@@ -488,7 +450,7 @@ class _OpeningRow extends StatelessWidget {
         Row(
           children: [
             if (stat.code != null && stat.code!.isNotEmpty) ...[
-              Pill(label: stat.code!, color: accent),
+              Pill(label: stat.code!),
               const SizedBox(width: 7),
             ],
             Expanded(

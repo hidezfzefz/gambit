@@ -35,52 +35,45 @@ class EndgameDrillsScreen extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35),
           ),
           const SizedBox(height: 14),
-          ...EndgameDrill.allDrills.map((drill) {
-            const tints = [Color(0xFF2E7D5B), Color(0xFF2F6FD8), Color(0xFFD9891A), Color(0xFF7A4FD0)];
-            final tint = tints[EndgameDrill.allDrills.indexOf(drill) % tints.length];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AppCard(
-                padding: const EdgeInsets.all(14),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EndgameDrillScreen(drill: drill))),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(color: tint.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(15)),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        drill.isDrawDrill ? Icons.shield_outlined : Icons.emoji_events_outlined,
-                        color: tint,
-                        size: 25,
+          ...EndgameDrill.allDrills.map((drill) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EndgameDrillScreen(drill: drill))),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(12)),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          drill.isDrawDrill ? Icons.shield_outlined : Icons.emoji_events_outlined,
+                          color: theme.colorScheme.primary,
+                          size: 22,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Pill(label: drill.category, color: tint),
-                              const SizedBox(width: 6),
-                              if (drill.isDrawDrill) const Pill(label: 'Hold the draw', color: Color(0xFF2F6FD8)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(drill.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 2),
-                          Text(drill.subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                        ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(drill.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 2),
+                            Text(drill.subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${drill.category}${drill.isDrawDrill ? ' · Hold the draw' : ''}',
+                              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
-                  ],
+                      Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          }),
+              )),
         ],
       ),
     );
@@ -489,18 +482,15 @@ class _EndgameDrillScreenState extends ConsumerState<EndgameDrillScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Pill(label: _drill.category, color: accent),
-                    const SizedBox(width: 6),
-                    Pill(label: 'You play $humanSideName', color: accent),
-                  ],
+                Text(
+                  '${_drill.category} · You play $humanSideName',
+                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.flag_outlined, size: 18, color: accent),
+                    Icon(Icons.flag_outlined, size: 18, color: theme.colorScheme.primary),
                     const SizedBox(width: 8),
                     Expanded(child: Text(_drill.goal, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.35))),
                   ],
@@ -513,7 +503,7 @@ class _EndgameDrillScreenState extends ConsumerState<EndgameDrillScreen> {
                         children: [
                           Padding(
                             padding: const EdgeInsets.only(top: 5),
-                            child: Container(width: 5, height: 5, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
+                            child: Container(width: 5, height: 5, decoration: BoxDecoration(color: theme.colorScheme.onSurfaceVariant, shape: BoxShape.circle)),
                           ),
                           const SizedBox(width: 8),
                           Expanded(child: Text(tip, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35))),
@@ -551,10 +541,9 @@ class _EndgameDrillScreenState extends ConsumerState<EndgameDrillScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
-              Pill(
-                label: playing ? (userTurn ? 'Your move ($humanSideName)' : '$engineSideName · Stockfish') : (_outcome == _DrillOutcome.success ? 'Goal achieved' : 'Try again'),
-                color: accent,
-                filled: playing,
+              Text(
+                playing ? (userTurn ? 'Your move ($humanSideName)' : '$engineSideName is thinking') : (_outcome == _DrillOutcome.success ? 'Goal achieved' : 'Try again'),
+                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: playing ? theme.colorScheme.onSurface : accent),
               ),
               const Spacer(),
               if (_thinking)
@@ -572,8 +561,7 @@ class _EndgameDrillScreenState extends ConsumerState<EndgameDrillScreen> {
           const SizedBox(height: 10),
           if (_outcome != _DrillOutcome.playing)
             AppCard(
-              borderColor: accent.withValues(alpha: 0.55),
-              color: accent.withValues(alpha: 0.08),
+              color: theme.colorScheme.surfaceContainerLow,
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -585,7 +573,7 @@ class _EndgameDrillScreenState extends ConsumerState<EndgameDrillScreen> {
                       Expanded(
                         child: Text(
                           _outcome == _DrillOutcome.success ? 'Drill complete!' : 'Not this time',
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],

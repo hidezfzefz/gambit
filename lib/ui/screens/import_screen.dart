@@ -510,13 +510,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> with SingleTickerPr
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: AppCard(
-              borderColor: const Color(0xFFD9891A).withValues(alpha: 0.5),
-              color: const Color(0xFFD9891A).withValues(alpha: 0.07),
+              color: theme.colorScheme.surfaceContainerLow,
               padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${_pgnWarnings.length} entr${_pgnWarnings.length == 1 ? 'y was' : 'ies were'} skipped', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('${_pgnWarnings.length} entr${_pgnWarnings.length == 1 ? 'y was' : 'ies were'} skipped', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   ..._pgnWarnings.take(5).map((w) => Padding(
                         padding: const EdgeInsets.only(bottom: 2),
@@ -636,15 +635,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> with SingleTickerPr
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, color: color, size: 22),
+                decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, color: theme.colorScheme.primary, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.3)),
                   ],
                 ),
@@ -805,8 +804,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> with SingleTickerPr
                     Expanded(
                       child: SegmentedButton<Side>(
                         segments: const [
-                          ButtonSegment(value: Side.white, label: Text('White'), icon: Icon(Icons.circle, color: Colors.white)),
-                          ButtonSegment(value: Side.black, label: Text('Black'), icon: Icon(Icons.circle, color: Colors.black)),
+                          ButtonSegment(value: Side.white, label: Text('White')),
+                          ButtonSegment(value: Side.black, label: Text('Black')),
                         ],
                         selected: {_editTurn},
                         onSelectionChanged: (s) => setState(() {
@@ -1009,7 +1008,7 @@ class _ImportedGameTile extends StatelessWidget {
             decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
             child: Text(
               game.resultPgn == '*' ? '…' : game.resultPgn,
-              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900, color: theme.colorScheme.primary),
+              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
             ),
           ),
           const SizedBox(width: 10),
@@ -1021,7 +1020,7 @@ class _ImportedGameTile extends StatelessWidget {
                   '${game.white} vs ${game.black}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(

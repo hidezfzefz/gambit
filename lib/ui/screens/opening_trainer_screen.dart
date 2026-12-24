@@ -195,7 +195,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
       padding: const EdgeInsets.fromLTRB(Insets.page, 4, Insets.page, 32),
       children: [
         Text(
-          'Replay a classic line move by move. The opponent plays book replies automatically; any legal move outside the line is flagged as out of book.',
+          'Learn a classic opening move by move. The opponent answers with book moves, and a different move shows you what the book expects.',
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35),
         ),
         const SizedBox(height: 12),
@@ -206,8 +206,8 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
             Expanded(
               child: SegmentedButton<Side>(
                 segments: const [
-                  ButtonSegment(value: Side.white, label: Text('White'), icon: Icon(Icons.circle, color: Colors.white)),
-                  ButtonSegment(value: Side.black, label: Text('Black'), icon: Icon(Icons.circle, color: Colors.black)),
+                  ButtonSegment(value: Side.white, label: Text('White')),
+                  ButtonSegment(value: Side.black, label: Text('Black')),
                 ],
                 selected: {_userSide},
                 onSelectionChanged: (s) => setState(() => _userSide = s.first),
@@ -221,7 +221,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
           controller: _search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Search ${EcoBook.all.length} lines by name or ECO code (e.g. C50, Sicilian)',
+            hintText: 'Search by name or code (for example C50 or Sicilian)',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _search.text.isEmpty
                 ? null
@@ -246,7 +246,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
           )
         else ...[
           Text(
-            'Curated book · ${lines.length} line${lines.length == 1 ? '' : 's'}',
+            '${lines.length} line${lines.length == 1 ? '' : 's'} available',
             style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
@@ -262,14 +262,14 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
                         height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                        child: Text(line.code, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w900, color: theme.colorScheme.primary)),
+                        child: Text(line.code, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(line.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                            Text(line.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text(
                               line.moves.join(' '),
@@ -313,18 +313,21 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
       padding: const EdgeInsets.fromLTRB(Insets.page, 4, Insets.page, 32),
       children: [
         AppCard(
-          color: theme.colorScheme.primaryContainer.withValues(alpha: theme.brightness == Brightness.dark ? 0.26 : 0.4),
-          borderColor: theme.colorScheme.primary.withValues(alpha: 0.2),
+          color: theme.colorScheme.surfaceContainerLow,
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Pill(label: line.code, color: theme.colorScheme.primary, filled: true),
+                  Expanded(
+                    child: Text(
+                      '${line.code} · ${line.name}',
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(line.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900))),
-                  Pill(label: 'Train as $userColorName', color: theme.colorScheme.primary),
+                  Text('You play $userColorName', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -344,7 +347,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
                   const SizedBox(width: 10),
                   Text(
                     '${session.solvedUserMoves}/$userMovesTotal moves',
-                    style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800),
+                    style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -378,27 +381,27 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
-            Pill(
-              label: complete ? 'Line complete' : (offBook ? 'Out of book' : (userTurn ? 'Your move' : 'Opponent move')),
-              color: complete ? const Color(0xFF2E8B57) : (offBook ? const Color(0xFFD9343A) : theme.colorScheme.primary),
-              filled: true,
+            Expanded(
+              child: Text(
+                complete
+                    ? 'Line complete'
+                    : (offBook
+                        ? 'Out of book — try the book move'
+                        : (userTurn ? 'Your move' : 'Opponent is replying…')),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: offBook ? const Color(0xFFC9584F) : (complete ? const Color(0xFF2E8B57) : theme.colorScheme.onSurface),
+                ),
+              ),
             ),
-            const SizedBox(width: 8),
-            Pill(
-              label: session.inBook ? 'In book' : 'Off book',
-              color: session.inBook ? const Color(0xFF2E8B57) : const Color(0xFFD9343A),
-              icon: session.inBook ? Icons.bookmark_rounded : Icons.report_problem_outlined,
-            ),
-            const Spacer(),
-            Text('Ply ${session.nextPly}/${session.totalPlies}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text('Move ${(session.nextPly / 2).ceil()} of ${(session.totalPlies / 2).ceil()}', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
         ),
         const SizedBox(height: 10),
 
         if (offBook)
           AppCard(
-            borderColor: const Color(0xFFD9343A).withValues(alpha: 0.6),
-            color: const Color(0xFFD9343A).withValues(alpha: 0.07),
+            color: theme.colorScheme.surfaceContainerLow,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,8 +441,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
           )
         else if (complete)
           AppCard(
-            borderColor: const Color(0xFF2E8B57).withValues(alpha: 0.55),
-            color: const Color(0xFF2E8B57).withValues(alpha: 0.08),
+            color: theme.colorScheme.surfaceContainerLow,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,7 +451,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
                     const Icon(Icons.celebration_rounded, color: Color(0xFF2E8B57)),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text('Line complete — ${line.code} ${line.name}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                      child: Text('Line complete — ${line.code} ${line.name}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -507,7 +509,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
                       children: [
                         const Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFFD9891A)),
                         const SizedBox(width: 6),
-                        Text('Book move: $expected', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                        Text('Book move: $expected', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ),
@@ -549,7 +551,7 @@ class _OpeningTrainerScreenState extends ConsumerState<OpeningTrainerScreen> {
                   ),
                   child: Text(
                     '${i.isEven ? '${i ~/ 2 + 1}.' : '${i ~/ 2 + 1}…'} ${session.playedSan[i]}',
-                    style: theme.textTheme.labelMedium?.copyWith(fontWeight: isUser ? FontWeight.w800 : FontWeight.w500),
+                    style: theme.textTheme.labelMedium?.copyWith(fontWeight: isUser ? FontWeight.w600 : FontWeight.w400),
                   ),
                 );
               }),

@@ -49,6 +49,18 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
 
   BotPersonality? get _bot => _botId == null ? null : BotPersonality.byId(_botId!);
 
+  /// Bots ordered from gentlest to strongest so beginners can pick from the left.
+  static final List<BotPersonality> _botsByStrength = [...BotPersonality.all]..sort((a, b) => a.elo.compareTo(b.elo));
+
+  static String _levelFor(int elo) {
+    if (elo >= StrengthSetting.maxElo) return 'Expert · Full';
+    if (elo <= 1500) return 'Beginner · $elo';
+    if (elo <= 1700) return 'Casual · $elo';
+    if (elo <= 2000) return 'Intermediate · $elo';
+    if (elo <= 2400) return 'Advanced · $elo';
+    return 'Expert · $elo';
+  }
+
   Future<void> _startGame() async {
     final side = PlayConfigResolver.resolveSide(_colorChoice, random: math.Random());
     final cfg = PlayConfig(
@@ -93,7 +105,10 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                     child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
                   ),
                 const SizedBox(height: 8),
-                Text('The position is validated before it can be used, so Stockfish never sees an illegal FEN.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                Text(
+                  'The position is validated before it can be used, so Stockfish never sees an illegal FEN.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
               ],
             ),
             actions: [
@@ -131,112 +146,107 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     final bot = _bot;
     final boardTheme = BoardTheme.byId(settings.boardThemeId);
     final pieceSet = PieceSetStyle.byId(settings.pieceSetId);
-    final elo = bot?.elo ?? (settings.strengthFull ? StrengthSetting.maxElo : settings.strengthElo);
+    final opponentName = bot?.name ?? RawStockfish.fullName;
+    final moreOptionsSummary = [
+      if (_startFen != null) 'Custom position',
+      if (_blindfold) 'Blindfold',
+    ];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('New game'),
         automaticallyImplyLeading: false,
       ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(Insets.page, 8, Insets.page, 10),
+        child: GradientButton(
+          onPressed: _startGame,
+          icon: Icons.play_arrow_rounded,
+          label: 'Start game',
+        ),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Insets.page, 4, Insets.page, 32),
+        padding: const EdgeInsets.fromLTRB(Insets.page, 4, Insets.page, 24),
         children: [
-          const SectionHeader('Opponent', subtitle: 'Pick a personality or set Stockfish\'s exact strength'),
+          const SectionHeader('Opponent', subtitle: 'Who do you want to play?'),
           SizedBox(
-            height: 128,
+            height: 108,
             child: ListView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 2),
               children: [
                 _OpponentCard(
                   title: RawStockfish.name,
-                  subtitle: settings.strengthFull ? 'Full strength' : '${settings.strengthElo} Elo',
-                  color: const Color(RawStockfish.accentColor),
+                  subtitle: settings.strengthFull ? 'Engine · Full' : 'Engine · ${settings.strengthElo}',
                   selected: _botId == null,
-                  badge: 'Raw',
                   isEngine: true,
                   onTap: () => setState(() => _botId = null),
                 ),
-                ...BotPersonality.all.map((b) => _OpponentCard(
+                ..._botsByStrength.map((b) => _OpponentCard(
                       title: b.name,
-                      subtitle: b.elo >= StrengthSetting.maxElo ? 'Full strength' : '${b.elo} Elo',
-                      color: Color(b.accentColor),
+                      subtitle: _levelFor(b.elo),
                       selected: _botId == b.id,
-                      badge: b.name.startsWith('Reckless') ? 'Wild' : (b.name.startsWith('Zen') ? 'Boss' : null),
                       onTap: () => setState(() => _botId = b.id),
                     )),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'New to chess? Reckless Rita and Gambit Gus are the friendliest opponents.',
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _botId = _botsByStrength.first.id),
+                child: const Text('Pick Rita'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
 
           if (bot == null)
             AppCard(
-              borderColor: const Color(RawStockfish.accentColor).withValues(alpha: 0.3),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  const Color(RawStockfish.accentColor).withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
-                  theme.cardTheme.color ?? theme.colorScheme.surface,
-                ],
-              ),
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF4A6C80), Color(RawStockfish.accentColor)],
-                          ),
-                          boxShadow: [
-                            BoxShadow(color: const Color(RawStockfish.accentColor).withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4),
-                          ],
-                        ),
-                        child: const Icon(Icons.memory_rounded, color: Colors.white, size: 23),
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, shape: BoxShape.circle),
+                        child: Icon(Icons.memory_rounded, color: theme.colorScheme.primary, size: 22),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 11),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(RawStockfish.fullName, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                            Text('“${RawStockfish.tagline}”', style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
+                            Text(RawStockfish.fullName, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            Text(
+                              'The bare engine — no persona, no book',
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
                           ],
                         ),
                       ),
-                      Pill(label: '$elo Elo', color: theme.colorScheme.primary),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(RawStockfish.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.35)),
-                  const SizedBox(height: 10),
-                  const Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      Pill(label: 'Top move only', color: Color(RawStockfish.accentColor)),
-                      Pill(label: 'No opening book', color: Color(RawStockfish.accentColor)),
-                      Pill(label: 'No blunders', color: Color(RawStockfish.accentColor)),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Full strength', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
-                      Switch(
-                        value: settings.strengthFull,
-                        onChanged: (v) => ref.read(settingsProvider.notifier).update((s) => s.copyWith(strengthFull: v)),
-                      ),
-                    ],
+                  Text(RawStockfish.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.4)),
+                  const SizedBox(height: 6),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Full strength', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    subtitle: Text('Let Stockfish search at maximum strength', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    value: settings.strengthFull,
+                    onChanged: (v) => ref.read(settingsProvider.notifier).update((s) => s.copyWith(strengthFull: v)),
                   ),
                   if (!settings.strengthFull) ...[
                     Slider(
@@ -255,14 +265,13 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                       ],
                     ),
                   ] else
-                    Text('Stockfish will search at full strength. Expect a tough game!', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 14),
-                  Text('Thinking time', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
+                    Text('Full strength plays the strongest moves. Expect a tough game!', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 10),
+                  Text('Thinking time', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
                   SegmentedButton<EngineThinkPreset>(
                     segments: [
-                      for (final preset in RawStockfish.thinkPresets)
-                        ButtonSegment(value: preset, label: Text(preset.label)),
+                      for (final preset in RawStockfish.thinkPresets) ButtonSegment(value: preset, label: Text(preset.label)),
                     ],
                     selected: {_thinkPreset},
                     onSelectionChanged: (selection) => setState(() => _thinkPreset = selection.first),
@@ -278,172 +287,147 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
             )
           else
             AppCard(
-              borderColor: Color(bot.accentColor).withValues(alpha: 0.3),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(bot.accentColor).withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12),
-                  theme.cardTheme.color ?? theme.colorScheme.surface,
-                ],
-              ),
+              padding: const EdgeInsets.all(14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(bot.accentColor), Color.lerp(Color(bot.accentColor), Colors.white, 0.24)!],
-                      ),
-                      boxShadow: [
-                        BoxShadow(color: Color(bot.accentColor).withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4),
-                      ],
                     ),
                     alignment: Alignment.center,
-                    child: Text(bot.name.characters.first, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+                    child: Text(
+                      bot.name.characters.first,
+                      style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
+                    ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(bot.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-                            Pill(label: bot.elo >= StrengthSetting.maxElo ? 'Full strength' : '${bot.elo} Elo', color: Color(bot.accentColor)),
-                          ],
+                        Text(bot.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 1),
+                        Text(
+                          '${_levelFor(bot.elo).split(' · ').first}${bot.elo >= StrengthSetting.maxElo ? ' · Full strength' : ''} · “${bot.tagline}”',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
                         ),
-                        const SizedBox(height: 2),
-                        Text('“${bot.tagline}”', style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
-                        const SizedBox(height: 8),
-                        Text(bot.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.35)),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            Pill(label: bot.blunderChance >= 0.1 ? 'Loves a swindle' : 'Rarely blunders', color: Color(bot.accentColor)),
-                            Pill(label: bot.prefersChecks ? 'Hunts checks' : 'Positional', color: Color(bot.accentColor)),
-                            Pill(label: bot.prefersBook ? 'Knows theory' : 'Off-book improviser', color: Color(bot.accentColor)),
-                          ],
-                        ),
+                        const SizedBox(height: 6),
+                        Text(bot.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.4)),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
           const SectionHeader('Play as'),
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'white', label: Text('White'), icon: Icon(Icons.circle, color: Colors.white)),
-              ButtonSegment(value: 'random', label: Text('Random'), icon: Icon(Icons.shuffle_rounded)),
-              ButtonSegment(value: 'black', label: Text('Black'), icon: Icon(Icons.circle, color: Colors.black)),
+              ButtonSegment(value: 'white', label: Text('White')),
+              ButtonSegment(value: 'random', label: Text('Random')),
+              ButtonSegment(value: 'black', label: Text('Black')),
             ],
             selected: {_colorChoice},
             onSelectionChanged: (selection) => setState(() => _colorChoice = selection.first),
             showSelectedIcon: false,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
-          const SectionHeader('Time control', subtitle: 'Takebacks are available in casual (no clock) games'),
+          const SectionHeader('Time control', subtitle: 'Casual games have no clock and allow takebacks'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: const [
-              TimeControl.unlimited,
-              TimeControl.blitz3_2,
-              TimeControl.blitz5,
-              TimeControl.rapid10,
-              TimeControl.rapid15_10,
-            ].map((tc) {
-              final selected = _timeControl == tc;
-              return ChoiceChip(
-                label: Text(tc.isUnlimited ? 'Casual' : tc.label),
-                avatar: Icon(tc.isUnlimited ? Icons.all_inclusive_rounded : Icons.timer_outlined, size: 16),
-                selected: selected,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => _timeControl = tc),
-              );
-            }).toList(),
+            children: [
+              for (final tc in const [
+                TimeControl.unlimited,
+                TimeControl.blitz3_2,
+                TimeControl.blitz5,
+                TimeControl.rapid10,
+                TimeControl.rapid15_10,
+              ])
+                ChoiceChip(
+                  label: Text(tc.isUnlimited ? 'Casual' : tc.label),
+                  selected: _timeControl == tc,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _timeControl = tc),
+                ),
+            ],
           ),
           if (_timeControl.isUnlimited)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('Casual games have no clock and allow takebacks. Rated bot games count toward your local rating either way.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              child: Text(
+                'No clock — take your time and use takebacks whenever you like. Games still count toward your local rating.',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
             ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
-          const SectionHeader('Board & position'),
           AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                  leading: Icon(Icons.grid_on_rounded, color: theme.colorScheme.primary),
-                  title: Text(_startFen == null ? 'Standard starting position' : 'Custom position'),
-                  subtitle: Text(
-                    _startFen ?? 'The normal 32-piece setup',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_startFen != null)
-                        IconButton(
-                          tooltip: 'Use standard position',
-                          onPressed: () => setState(() => _startFen = null),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                      TextButton(onPressed: _editFen, child: const Text('Edit FEN')),
-                    ],
-                  ),
+            padding: EdgeInsets.zero,
+            child: Theme(
+              data: theme.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                childrenPadding: EdgeInsets.zero,
+                leading: Icon(Icons.tune_rounded, color: theme.colorScheme.onSurfaceVariant),
+                title: Text('More options', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                  moreOptionsSummary.isEmpty ? 'Custom starting position, blindfold' : moreOptionsSummary.join(' · '),
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
-                SwitchListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                  secondary: Icon(Icons.visibility_off_outlined, color: theme.colorScheme.primary),
-                  title: const Text('Blindfold'),
-                  subtitle: const Text('Hide the pieces and play from memory'),
-                  value: _blindfold,
-                  onChanged: (v) => setState(() => _blindfold = v),
-                ),
-              ],
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    title: Text(_startFen == null ? 'Standard starting position' : 'Custom starting position'),
+                    subtitle: Text(
+                      _startFen ?? 'The normal 32-piece setup',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_startFen != null)
+                          IconButton(
+                            tooltip: 'Use standard position',
+                            onPressed: () => setState(() => _startFen = null),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        TextButton(onPressed: _editFen, child: const Text('Edit FEN')),
+                      ],
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    title: const Text('Blindfold'),
+                    subtitle: const Text('Hide the pieces and play from memory'),
+                    value: _blindfold,
+                    onChanged: (v) => setState(() => _blindfold = v),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           const SectionHeader('Match preview'),
           AppCard(
-            padding: const EdgeInsets.all(14),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                (bot == null ? const Color(RawStockfish.accentColor) : Color(bot.accentColor)).withValues(alpha: theme.brightness == Brightness.dark ? 0.2 : 0.09),
-                theme.cardTheme.color ?? theme.colorScheme.surface,
-              ],
-            ),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 Container(
-                  width: 92,
-                  height: 92,
+                  width: 84,
+                  height: 84,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7)),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.1), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4),
-                    ],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: MiniBoard(
@@ -455,62 +439,30 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                     flipped: _colorChoice == 'black',
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(bot == null ? RawStockfish.fullName : bot.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          Icon(Icons.person_outline_rounded, size: 15, color: theme.colorScheme.onSurfaceVariant),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'vs ${settings.playerName}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'You play ${switch (_colorChoice) { 'white' => 'White', 'black' => 'Black', _ => 'a random colour' }}',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          Pill(
-                            label: _timeControl.isUnlimited ? 'Casual · no clock' : _timeControl.label,
-                            color: theme.colorScheme.primary,
-                            icon: _timeControl.isUnlimited ? Icons.all_inclusive_rounded : Icons.timer_outlined,
-                          ),
-                          Pill(
-                            label: switch (_colorChoice) {
-                              'white' => 'White pieces',
-                              'black' => 'Black pieces',
-                              _ => 'Random colour',
-                            },
-                            color: const Color(0xFF2F6FD8),
-                          ),
-                          if (_startFen != null) const Pill(label: 'Custom FEN', color: Color(0xFF8E5AC8)),
-                          if (_blindfold) const Pill(label: 'Blindfold', color: Color(0xFFD9343A)),
-                        ],
+                      const SizedBox(height: 2),
+                      Text('vs $opponentName', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          _timeControl.isUnlimited ? 'Casual · no clock' : _timeControl.label,
+                          if (_startFen != null) 'Custom position',
+                          if (_blindfold) 'Blindfold',
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: GradientButton(
-              onPressed: _startGame,
-              icon: Icons.play_arrow_rounded,
-              label: 'Start game',
             ),
           ),
         ],
@@ -523,69 +475,39 @@ class _OpponentCard extends StatelessWidget {
   const _OpponentCard({
     required this.title,
     required this.subtitle,
-    required this.color,
     required this.selected,
     required this.onTap,
-    this.badge,
     this.isEngine = false,
   });
 
   final String title;
   final String subtitle;
-  final Color color;
   final bool selected;
   final VoidCallback onTap;
-  final String? badge;
   final bool isEngine;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final short = title.split(' ').map((w) => w.isEmpty ? '' : w[0]).take(2).join();
-    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
     return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: AnimatedScale(
-        scale: selected ? 1.035 : 1,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              width: 116,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    color.withValues(alpha: selected ? (isDark ? 0.3 : 0.18) : (isDark ? 0.1 : 0.05)),
-                    surface,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: selected ? color : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  width: selected ? 2 : 1,
-                ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: color.withValues(alpha: isDark ? 0.3 : 0.22),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                          spreadRadius: -5,
-                        ),
-                      ]
-                    : null,
-              ),
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: selected ? theme.colorScheme.primaryContainer : theme.cardTheme.color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 104,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -593,68 +515,55 @@ class _OpponentCard extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: 38,
+                        height: 38,
                         decoration: BoxDecoration(
+                          color: selected
+                              ? theme.colorScheme.primary.withValues(alpha: 0.14)
+                              : theme.colorScheme.surfaceContainerLow,
                           shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [color, Color.lerp(color, Colors.white, 0.26)!],
-                          ),
-                          boxShadow: [
-                            BoxShadow(color: color.withValues(alpha: 0.32), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -3),
-                          ],
                         ),
                         alignment: Alignment.center,
                         child: isEngine
-                            ? const Icon(Icons.memory_rounded, color: Colors.white, size: 22)
-                            : Text(short, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                            ? Icon(Icons.memory_rounded, color: selected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant, size: 19)
+                            : Text(short, style: theme.textTheme.labelLarge?.copyWith(color: selected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700, fontSize: 13)),
                       ),
-                      if (badge != null)
-                        Positioned(
-                          right: -16,
-                          top: -6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: surface, width: 1.5),
-                            ),
-                            child: Text(badge!, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800)),
-                          ),
-                        ),
                       if (selected)
                         Positioned(
-                          right: -4,
-                          bottom: -2,
+                          right: -3,
+                          top: -3,
                           child: Container(
-                            width: 17,
-                            height: 17,
+                            width: 16,
+                            height: 16,
                             decoration: BoxDecoration(
-                              color: color,
+                              color: theme.colorScheme.primary,
                               shape: BoxShape.circle,
-                              border: Border.all(color: surface, width: 1.8),
+                              border: Border.all(color: selected ? theme.colorScheme.primaryContainer : theme.cardTheme.color ?? Colors.white, width: 1.6),
                             ),
-                            child: const Icon(Icons.check_rounded, size: 11, color: Colors.white),
+                            child: Icon(Icons.check_rounded, size: 10, color: theme.colorScheme.onPrimary),
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 6),
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-                      color: selected ? (isDark ? Color.lerp(color, Colors.white, 0.42)! : color) : theme.colorScheme.onSurface,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurface,
+                      fontSize: 12,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      color: selected ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8) : theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),

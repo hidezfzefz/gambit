@@ -294,7 +294,7 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Center(
-              child: Pill(label: 'Score $_correct/$_total', color: theme.colorScheme.primary, filled: true),
+              child: Text('Score $_correct/$_total', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
             ),
           ),
         ],
@@ -303,7 +303,7 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
         padding: const EdgeInsets.fromLTRB(Insets.page, 4, Insets.page, 32),
         children: [
           Text(
-            'Which move would Stockfish 19 play here? Only the engine\'s first choice counts.',
+            'Pick the move you think Stockfish would choose. Only its first choice counts.',
             style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
@@ -330,7 +330,10 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Pill(label: position.turn == Side.white ? 'White to move' : 'Black to move', color: position.turn == Side.white ? const Color(0xFF5B6B7A) : const Color(0xFF2F6FD8)),
+                Text(
+                  position.turn == Side.white ? 'White to move' : 'Black to move',
+                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
                 const SizedBox(width: 6),
                 if (_current != null)
                   Expanded(
@@ -395,21 +398,21 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
                         alignment: Alignment.center,
                         child: Text(
                           String.fromCharCode(0x41 + i),
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: color),
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: color),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           _sanFor(position, move),
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
-                      if (reveal && isBest) const Pill(label: 'Engine choice', color: Color(0xFF2E8B57), filled: true),
-                      if (reveal && chosen && !isBest) const Pill(label: 'Your pick', color: Color(0xFFD9343A), filled: true),
+                      if (reveal && isBest) const Pill(label: 'Engine choice', color: Color(0xFF2E8B57)),
+                      if (reveal && chosen && !isBest) const Pill(label: 'Your pick', color: Color(0xFFD9343A)),
                       if (reveal && eval != null) ...[
                         const SizedBox(width: 8),
-                        Text(eval.format(), style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(eval.format(), style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
                       ],
                     ],
                   ),
@@ -419,8 +422,7 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
             if (_chosenIndex != null) ...[
               const SizedBox(height: 4),
               AppCard(
-                borderColor: (_wasCorrect ? const Color(0xFF2E8B57) : const Color(0xFFD9891A)).withValues(alpha: 0.5),
-                color: (_wasCorrect ? const Color(0xFF2E8B57) : const Color(0xFFD9891A)).withValues(alpha: 0.08),
+                color: theme.colorScheme.surfaceContainerLow,
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,7 +431,7 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
                       children: [
                         Icon(_wasCorrect ? Icons.celebration_rounded : Icons.psychology_alt_rounded, color: _wasCorrect ? const Color(0xFF2E8B57) : const Color(0xFFD9891A)),
                         const SizedBox(width: 8),
-                        Text(_wasCorrect ? 'You matched Stockfish!' : 'Not the top choice', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                        Text(_wasCorrect ? 'You matched Stockfish!' : 'Not the top move', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -437,7 +439,7 @@ class _GuessMoveScreenState extends ConsumerState<GuessMoveScreen> {
                     if (_lines.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'Engine eval: ${_lines.first.evalWhite(position.turn == Side.white).format()} (from White\'s perspective) · depth ${_lines.first.depth} · MultiPV 4',
+                        'Engine evaluation: ${_lines.first.evalWhite(position.turn == Side.white).format()}',
                         style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],

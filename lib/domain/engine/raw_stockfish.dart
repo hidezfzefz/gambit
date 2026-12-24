@@ -14,9 +14,8 @@ abstract final class RawStockfish {
   static const String fullName = 'Raw Stockfish 19';
   static const String tagline = 'No persona. No book. No mercy.';
   static const String description =
-      'The bare Stockfish 19 binary. Every move is the engine\'s first choice at the strength '
-      'you set — no opening book, no sampled alternatives, no deliberate blunders. Use it as '
-      'a sparring partner when you want a clean, repeatable benchmark.';
+      'The full Stockfish engine at your chosen strength. It always plays its best move — '
+      'no styles, no opening book, no mistakes. A tough, honest sparring partner.';
 
   /// Identity colour used for avatars and name plates.
   static const int accentColor = 0xFF3D5A6C;

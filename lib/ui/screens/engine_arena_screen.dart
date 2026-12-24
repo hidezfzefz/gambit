@@ -353,66 +353,27 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: theme.brightness == Brightness.dark
-                  ? const [Color(0xFF334C5C), Color(0xFF1E2C37)]
-                  : const [Color(0xFF3F6074), Color(0xFF243946)],
-            ),
-            boxShadow: [
-              BoxShadow(color: const Color(0xFF243946).withValues(alpha: 0.3), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -8),
-            ],
-          ),
-          child: Stack(
+        AppCard(
+          color: theme.colorScheme.surfaceContainerLow,
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Positioned(
-                right: -14,
-                top: -18,
-                child: Transform.rotate(
-                  angle: 0.14,
-                  child: Text(
-                    '♞',
-                    style: TextStyle(fontFamily: 'GambitPieces', fontSize: 120, color: Colors.white.withValues(alpha: 0.08), height: 1),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
+              Icon(Icons.memory_rounded, color: theme.colorScheme.primary, size: 23),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-                      ),
-                      child: const Icon(Icons.memory_rounded, color: Colors.white, size: 24),
+                    Text(
+                      'Raw Stockfish vs a Gambit bot',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Raw Stockfish vs a Gambit bot',
-                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Colors.white),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Watch the bare engine take on a personality. Raw Stockfish always plays the top move '
-                            'at $strengthLabel; the bot brings its own style, book and the occasional human error.',
-                            style: theme.textTheme.bodySmall?.copyWith(height: 1.35, color: Colors.white.withValues(alpha: 0.84)),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Watch the bare engine take on a personality. Raw Stockfish always plays the top move '
+                      'at $strengthLabel; the bot brings its own style, book and the occasional human error.',
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.4, color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -430,13 +391,6 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
             for (final candidate in BotPersonality.all)
               ChoiceChip(
                 label: Text(candidate.name),
-                avatar: CircleAvatar(
-                  backgroundColor: Color(candidate.accentColor),
-                  child: Text(
-                    candidate.name.characters.first,
-                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900),
-                  ),
-                ),
                 selected: _setup.opponentId == candidate.id,
                 showCheckmark: false,
                 onSelected: (_) => setState(() => _setup = _setup.copyWith(opponentId: candidate.id)),
@@ -445,55 +399,40 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         ),
         const SizedBox(height: 12),
         AppCard(
-          borderColor: Color(bot.accentColor).withValues(alpha: 0.3),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(bot.accentColor).withValues(alpha: theme.brightness == Brightness.dark ? 0.22 : 0.11),
-              theme.cardTheme.color ?? theme.colorScheme.surface,
-            ],
-          ),
+          padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: Color(bot.accentColor).withValues(alpha: 0.16),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Color(bot.accentColor).withValues(alpha: 0.4)),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   bot.name.characters.first,
-                  style: theme.textTheme.titleLarge?.copyWith(color: Color(bot.accentColor), fontWeight: FontWeight.w900),
+                  style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text(bot.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-                        Pill(label: bot.elo >= StrengthSetting.maxElo ? 'Full strength' : '${bot.elo} Elo', color: Color(bot.accentColor)),
-                      ],
-                    ),
+                    Text(bot.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text('“${bot.tagline}”', style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      '${bot.elo >= StrengthSetting.maxElo ? 'Full strength' : '${bot.elo} Elo'} · “${bot.tagline}”',
+                      style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant),
+                    ),
                     const SizedBox(height: 6),
-                    Text(bot.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.35)),
+                    Text(bot.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.4)),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        Pill(label: 'Raw Stockfish: ${_setup.rawPlaysWhite ? 'White' : 'Black'}', color: const Color(RawStockfish.accentColor)),
-                        Pill(label: 'Your setting: $strengthLabel', color: const Color(RawStockfish.accentColor)),
-                      ],
+                    Text(
+                      'Raw Stockfish plays ${_setup.rawPlaysWhite ? 'White' : 'Black'} · Raw strength: $strengthLabel',
+                      style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -525,13 +464,13 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color: Color(candidate.accentColor).withValues(alpha: 0.18),
+                            color: theme.colorScheme.surfaceContainerLow,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             candidate.name.characters.first,
-                            style: TextStyle(color: Color(candidate.accentColor), fontWeight: FontWeight.w900, fontSize: 11),
+                            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -541,7 +480,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                         Text(
                           record.games == 0 ? '—' : '${record.label}  ·  ${record.games} g',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: record.games == 0 ? FontWeight.w500 : FontWeight.w800,
+                            fontWeight: record.games == 0 ? FontWeight.w400 : FontWeight.w600,
                             color: record.games == 0 ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.onSurface,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
@@ -556,11 +495,11 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Row(
                   children: [
-                    Text('Total', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text('Total', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
                     const Spacer(),
                     Text(
                       ledger.isEmpty ? 'No Arena games yet' : '${ledger.rawWins}W · ${ledger.draws}D · ${ledger.botWins}L',
-                      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -575,8 +514,8 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           segments: const [
-            ButtonSegment(value: true, label: Text('White'), icon: Icon(Icons.circle, color: Colors.white)),
-            ButtonSegment(value: false, label: Text('Black'), icon: Icon(Icons.circle, color: Colors.black)),
+            ButtonSegment(value: true, label: Text('White')),
+            ButtonSegment(value: false, label: Text('Black')),
           ],
           selected: {_setup.rawPlaysWhite},
           onSelectionChanged: (selection) => setState(() => _setup = _setup.copyWith(rawPlaysWhite: selection.first)),
@@ -618,7 +557,6 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                 icon: Icons.play_arrow_rounded,
                 label: 'Start match',
                 height: 48,
-                colors: const [Color(0xFF4A7188), Color(0xFF2C4658)],
               ),
             ),
             const SizedBox(width: 10),
@@ -671,7 +609,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
             children: [
               Pill(
                 label: 'Gauntlet · Match ${_queueIndex + 1} of ${_queue.length}',
-                color: const Color(RawStockfish.accentColor),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               const Spacer(),
               Text(
@@ -685,7 +623,6 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         _ArenaPlayerBar(
           side: topSide,
           name: setup.nameFor(topSide),
-          color: Color(setup.colorFor(topSide)),
           isRaw: setup.isRaw(topSide),
           rating: ratingFor(topSide),
           active: !_finished && position.turn == topSide,
@@ -693,19 +630,11 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         ),
         const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.32 : 0.13),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-                spreadRadius: -6,
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            color: theme.colorScheme.surfaceContainerLow,
+            border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: BoardView(
             position: position,
@@ -716,7 +645,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
             checkSquare: checkSquare,
             showCoordinates: settings.showCoordinates,
             interactive: false,
-            borderRadius: 16,
+            borderRadius: 12,
             semanticLabel: 'Engine Arena board, ${position.turn == Side.white ? 'White' : 'Black'} to move',
           ),
         ),
@@ -724,7 +653,6 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         _ArenaPlayerBar(
           side: bottomSide,
           name: setup.nameFor(bottomSide),
-          color: Color(setup.colorFor(bottomSide)),
           isRaw: setup.isRaw(bottomSide),
           rating: ratingFor(bottomSide),
           active: !_finished && position.turn == bottomSide,
@@ -733,7 +661,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
         const SizedBox(height: 10),
         Text(
           _finished ? _resultText() : (_thinking ? '${setup.nameFor(position.turn)} is thinking…' : '${setup.nameFor(position.turn)} to move'),
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
           textAlign: TextAlign.center,
         ),
         if (_error != null) ...[
@@ -771,7 +699,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                   children: [
                     Icon(Icons.format_list_numbered_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
                     const SizedBox(width: 6),
-                    Text('Moves', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text('Moves', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
                     const Spacer(),
                     Text('${builder.moves.length} plies', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   ],
@@ -790,7 +718,7 @@ class _EngineArenaScreenState extends ConsumerState<EngineArenaScreen> {
                         ),
                         child: Text(
                           '${i ~/ 2 + 1}${i.isEven ? '.' : '…'} ${builder.moves[i].san}',
-                          style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+                          style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500),
                         ),
                       ),
                   ],
@@ -885,7 +813,6 @@ class _ArenaPlayerBar extends StatelessWidget {
   const _ArenaPlayerBar({
     required this.side,
     required this.name,
-    required this.color,
     required this.isRaw,
     required this.rating,
     required this.active,
@@ -894,7 +821,6 @@ class _ArenaPlayerBar extends StatelessWidget {
 
   final Side side;
   final String name;
-  final Color color;
   final bool isRaw;
   final String rating;
   final bool active;
@@ -903,46 +829,22 @@ class _ArenaPlayerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: active ? null : surface,
-        gradient: active
-            ? LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [color.withValues(alpha: isDark ? 0.28 : 0.18), color.withValues(alpha: isDark ? 0.1 : 0.06)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(15),
+        color: active ? theme.colorScheme.primaryContainer.withValues(alpha: 0.65) : theme.cardTheme.color,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: active ? color.withValues(alpha: 0.6) : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          color: active ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
           width: active ? 1.4 : 1,
         ),
-        boxShadow: active
-            ? [
-                BoxShadow(color: color.withValues(alpha: isDark ? 0.25 : 0.16), blurRadius: 14, offset: const Offset(0, 5), spreadRadius: -6),
-              ]
-            : null,
       ),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              shape: BoxShape.circle,
-              border: Border.all(color: color.withValues(alpha: active ? 0.5 : 0.2)),
-            ),
-            alignment: Alignment.center,
-            child: Icon(isRaw ? Icons.memory_rounded : Icons.smart_toy_outlined, size: 18, color: color),
-          ),
-          const SizedBox(width: 10),
+          Icon(isRaw ? Icons.memory_rounded : Icons.smart_toy_outlined, size: 17, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 8),
           Expanded(
             child: Row(
               children: [
@@ -951,7 +853,7 @@ class _ArenaPlayerBar extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -966,7 +868,7 @@ class _ArenaPlayerBar extends StatelessWidget {
               ],
             ),
           ),
-          Pill(label: rating, color: color),
+          Text(rating, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -996,7 +898,6 @@ class _ArenaMoveCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = isRaw ? const Color(RawStockfish.accentColor) : const Color(0xFF2E7D5B);
     final tags = <String>[
       if (isRaw) 'Top move',
       if (choice.fromBook) 'Book move',
@@ -1004,29 +905,29 @@ class _ArenaMoveCard extends StatelessWidget {
     ];
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      borderColor: color.withValues(alpha: 0.35),
+      color: theme.colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(isRaw ? Icons.memory_rounded : Icons.smart_toy_outlined, size: 16, color: color),
+              Icon(isRaw ? Icons.memory_rounded : Icons.smart_toy_outlined, size: 16, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   '$moverName played ${choice.san}',
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             ],
           ),
           if (tags.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 6,
               runSpacing: 4,
               children: [
-                for (final tag in tags) Pill(label: tag, color: color),
+                for (final tag in tags) Pill(label: tag),
               ],
             ),
           ],
@@ -1057,8 +958,8 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
-          Text(label, style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
+          Text(value, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -1076,22 +977,20 @@ class _GauntletSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final summary = GauntletSummary(results);
-    const rawColor = Color(RawStockfish.accentColor);
     return AppCard(
-      borderColor: rawColor.withValues(alpha: 0.35),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.emoji_events_rounded, color: rawColor),
+              Icon(Icons.emoji_events_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(summary.complete ? 'Gauntlet complete' : 'Gauntlet in progress', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(summary.complete ? 'Gauntlet complete' : 'Gauntlet in progress', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
               ),
               Pill(
                 label: '${summary.rawWins}W · ${summary.draws}D · ${summary.botWins}L',
-                color: rawColor,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -1109,9 +1008,9 @@ class _GauntletSummaryCard extends StatelessWidget {
                   Container(
                     width: 24,
                     height: 24,
-                    decoration: BoxDecoration(color: Color(bot.accentColor).withValues(alpha: 0.18), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerLow, shape: BoxShape.circle),
                     alignment: Alignment.center,
-                    child: Text(bot.name.characters.first, style: TextStyle(color: Color(bot.accentColor), fontWeight: FontWeight.w900, fontSize: 11)),
+                    child: Text(bot.name.characters.first, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(bot.name, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600))),

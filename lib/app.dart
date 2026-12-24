@@ -98,16 +98,8 @@ class _RootShellState extends ConsumerState<RootShell> with WidgetsBindingObserv
       body: IndexedStack(index: _tab, children: screens),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF131C19) : Colors.white,
-          border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45))),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.06),
-              blurRadius: 22,
-              offset: const Offset(0, -6),
-              spreadRadius: -6,
-            ),
-          ],
+          color: isDark ? const Color(0xFF141B18) : Colors.white,
+          border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7))),
         ),
         child: NavigationBar(
           selectedIndex: _tab,

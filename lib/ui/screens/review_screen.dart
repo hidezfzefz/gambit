@@ -109,40 +109,25 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           children: [
             if (games.isNotEmpty)
               AppCard(
-                borderColor: const Color(0xFF2F6FD8).withValues(alpha: 0.3),
+                color: theme.colorScheme.surfaceContainerLow,
                 padding: const EdgeInsets.all(14),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: theme.brightness == Brightness.dark
-                      ? const [Color(0xFF2A4E8C), Color(0xFF1B2F55)]
-                      : const [Color(0xFF3A7FE0), Color(0xFF2457B0)],
-                ),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-                      ),
-                      child: const Icon(Icons.auto_graph_rounded, color: Colors.white, size: 21),
-                    ),
-                    const SizedBox(width: 12),
+                    Icon(Icons.insights_rounded, color: theme.colorScheme.primary, size: 22),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             '${games.length} game${games.length == 1 ? '' : 's'} · $reviewedCount analysed',
-                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: Colors.white),
+                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Open a game and tap Analyse to get accuracy, move labels, best-line arrows and puzzles from your mistakes.',
-                            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.84), height: 1.3),
+                            'Open a game and tap Analyse to see accuracy, move notes, the best moves you missed and puzzles from your mistakes.',
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35),
                           ),
                         ],
                       ),
@@ -301,12 +286,12 @@ class _GameCard extends StatelessWidget {
             Container(
               width: 50,
               height: 50,
-              decoration: BoxDecoration(color: tint.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: tint.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
               alignment: Alignment.center,
               child: Text(
                 resultLabel,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w900, color: tint, fontSize: resultLabel.length > 3 ? 10 : 12),
+                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: tint, fontSize: resultLabel.length > 3 ? 10 : 12),
               ),
             ),
             const SizedBox(width: 12),
@@ -318,7 +303,7 @@ class _GameCard extends StatelessWidget {
                     '${game.white} vs ${game.black}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -331,16 +316,13 @@ class _GameCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Pill(label: '${game.moves.length} plies', color: theme.colorScheme.onSurfaceVariant),
-                      if (accuracy != null) Pill(label: '${accuracy.toStringAsFixed(1)}% acc', color: const Color(0xFF2D6CDF)),
-                      if (game.openingCode != null) Pill(label: game.openingCode!, color: const Color(0xFF8E5AC8)),
-                    ],
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      '${game.moves.length} moves',
+                      if (accuracy != null) '${accuracy.toStringAsFixed(1)}% accuracy',
+                    ].join(' · '),
+                    style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -348,7 +330,7 @@ class _GameCard extends StatelessWidget {
             IconButton(
               tooltip: 'Analyse game',
               onPressed: onAnalyse,
-              icon: Icon(Icons.auto_graph_rounded, color: theme.colorScheme.primary),
+              icon: const Icon(Icons.auto_graph_rounded),
             ),
             PopupMenuButton<String>(
               tooltip: 'More',

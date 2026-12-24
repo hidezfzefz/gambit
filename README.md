@@ -13,7 +13,7 @@ Built with Flutter (SDK 3.50.3 / Dart 3.14.3), Riverpod, `dartchess` for rules a
 - **Raw Stockfish 19** — the bare engine as a first-class opponent. It always plays the
   top move (MultiPV 1), never follows the opening book and never injects blunders.
   Choose its thinking budget (**Quick** 0.6 s, **Balanced** 1.6 s, **Deep** 4 s); during
-  the game an **Engine room** strip shows the depth, nodes, search speed and (when the
+  the game, tap **Engine details** to see the depth, nodes, search speed and (when the
   eval bar is enabled) the evaluation of its latest search.
 - Eight bots with distinct personalities (Reckless Rita, Wall Walter, …), each sampling
   the engine's MultiPV candidates with weighted randomness and occasional deliberate
@@ -72,13 +72,21 @@ Built with Flutter (SDK 3.50.3 / Dart 3.14.3), Riverpod, `dartchess` for rules a
   system theme, daily streak, rating and accuracy trends, and most-played openings.
 
 ### Interface
-- One Material 3 theme in emerald and gold, with a tighter type scale and tuned cards,
-  buttons, chips, segmented controls, sliders and the navigation bar.
-- Press-responsive cards, soft shadows, gradient hero surfaces on Home, Play setup,
-  Train, Stats, Review and Engine Arena, plus a staggered entrance on Home.
-- Chess-specific polish: a framed board, active-player strips with material advantage,
-  an animated eval bar, a smoothed evaluation graph with critical-moment markers, board
-  thumbnails in recent games and a result panel with clear share actions.
+- Calm emerald-on-paper Material 3 look in light and dark mode: flat cards with hairline
+  borders, a warm off-white background, a clear type hierarchy and quiet colour accents,
+  with no gradients, glows, watermarks or decorative badges on the main screens.
+- Beginner-friendly flow: Home greets the player, shows whether Stockfish 19 is ready,
+  offers four quick actions and a "New here? Three easy steps" guide. Play setup defaults
+  to Raw Stockfish 19, labels bots by feel (Beginner, Casual, Intermediate, Advanced,
+  Expert), keeps the primary **Start game** button pinned to the bottom of the screen,
+  and tucks custom FEN and blindfold under **More options**.
+- During a game the board stays centre stage; engine telemetry is folded behind an
+  **Engine details** toggle. The result panel leads with **Review this game**, then
+  Rematch and Done, with share actions kept quiet underneath.
+- Chess-specific polish: a framed board, plain player strips with material advantage, a
+  flat evaluation bar and smoothed evaluation graph in review, critique cards written in
+  plain language, board thumbnails in recent games and readable feedback cards in
+  training and drills.
 - Fade-through page transitions and light/dark parity. Every main screen was checked at
   390 × 844 by rendering golden previews during development (the temporary preview
   harness is not part of the shipped app or test suite).
@@ -148,9 +156,12 @@ What was actually verified in this environment (Linux host):
   [v1.1.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.1.0) added Raw Stockfish
   opponent mode, thinking presets, engine-room telemetry and Engine Arena, and
   [v1.2.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.2.0) added the persistent
-  Arena head-to-head ledger and the eight-bot Gauntlet, and
-  [v1.3.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.3.0) is the interface
-  refresh (theme, typography, gradient surfaces, board framing and result panel).
+  Arena head-to-head ledger and the eight-bot Gauntlet,
+  [v1.3.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.3.0) refreshed the theme,
+  type scale, board framing and result panel, and
+  [v1.4.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.4.0) replaces the
+  gradient-heavy look with a calmer flat emerald-on-paper interface and a
+  beginner-friendly Home, Play setup and in-game layout.
 
 Limitations to be aware of:
 

@@ -390,11 +390,11 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
         Expanded(
           child: Column(
             children: [
-              Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
               if (reviewed != null)
                 Text(
                   '${reviewed.label.title} · ${reviewed.label.glyph}',
-                  style: theme.textTheme.labelSmall?.copyWith(color: labelColor(reviewed.label), fontWeight: FontWeight.w800),
+                  style: theme.textTheme.labelSmall?.copyWith(color: labelColor(reviewed.label), fontWeight: FontWeight.w600),
                 )
               else
                 Text(
@@ -419,7 +419,6 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
     final total = p?.total ?? 0;
     final snapshot = p?.snapshot;
     final depth = snapshot?.depth ?? 0;
-    final nodes = snapshot?.nodes ?? 0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
@@ -433,7 +432,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                 Expanded(
                   child: Text(
                     total == 0 ? 'Preparing Stockfish 19…' : 'Analysing position ${math.min(done + 1, total)} of $total',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 TextButton(onPressed: _cancelReview, child: const Text('Cancel')),
@@ -449,7 +448,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              depth > 0 ? 'Depth $depth · ${nodes > 1000 ? '${(nodes / 1000).toStringAsFixed(1)}k' : nodes} nodes' : 'MultiPV 3 · $_presetName',
+              depth > 0 ? 'Stockfish is checking the position' : 'Getting Stockfish ready · $_presetName',
               style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -478,9 +477,9 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Analyse this game', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text('Analyse this game', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                       Text(
-                        'Stockfish 19 checks every move with MultiPV 3 offline.',
+                        'Stockfish checks every move offline and shows where the game turned.',
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
@@ -558,14 +557,14 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                   const SizedBox(width: 6),
                   Text(
                     '${side == Side.white ? 'White' : 'Black'}${isPlayer ? ' · you' : ''}',
-                    style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800),
+                    style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 '${acc.toStringAsFixed(1)}%',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.5, color: acc >= 85 ? const Color(0xFF2E8B57) : (acc >= 70 ? theme.colorScheme.onSurface : const Color(0xFFD9891A))),
+                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5, color: acc >= 85 ? const Color(0xFF2E8B57) : (acc >= 70 ? theme.colorScheme.onSurface : const Color(0xFFD9891A))),
               ),
               Text('accuracy', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 8),
@@ -602,7 +601,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  '${review.configLabel} review · depth ${review.engineDepth} · MultiPV 3 · ${review.moves.length} plies',
+                  '${review.configLabel} review · ${review.moves.length} moves checked',
                   style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -640,15 +639,18 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                 children: [
                   Row(
                     children: [
-                      Pill(label: '${m.moveNumberLabel.replaceAll('...', '…')} ${m.san}', color: color, filled: true),
+                      Text(
+                        '${m.moveNumberLabel.replaceAll('...', '…')} ${m.san}',
+                        style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: color),
+                      ),
                       const Spacer(),
-                      Text(m.label.glyph, style: theme.textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w900)),
+                      Text(m.label.glyph, style: theme.textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(
                     m.label.title,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: color),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: color),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -664,7 +666,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                     children: [
                       Text('Eval ${best.format()} → ${played.format()}', style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
                       const Spacer(),
-                      Text('${m.accuracy.toStringAsFixed(0)}%', style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w800)),
+                      Text('${m.accuracy.toStringAsFixed(0)}%', style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ],
@@ -688,7 +690,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Final position', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text('Final position', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(
               '${game.result.label} · ${review.finalEval.format()} evaluation.',
@@ -716,7 +718,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                 height: 42,
                 decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
                 alignment: Alignment.center,
-                child: Text(m.label.glyph, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: m.label.glyph.length > 1 ? 14 : 19)),
+                child: Text(m.label.glyph, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: m.label.glyph.length > 1 ? 14 : 19)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -725,10 +727,10 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
                   children: [
                     Text(
                       '${m.moveNumberLabel.replaceAll('...', '…')} ${m.san} · ${m.label.title}',
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: color),
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: color),
                     ),
                     Text(
-                      'Accuracy ${m.accuracy.toStringAsFixed(0)}% · eval $best → $played · ${m.side == Side.white ? 'White' : 'Black'} to move',
+                      'Accuracy ${m.accuracy.toStringAsFixed(0)}% · evaluation $best → $played',
                       style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
@@ -746,7 +748,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  m.isEngineBest ? 'You found the engine\'s top move ($bestSan).' : 'Engine preferred $bestSan. Arrows on the board show the best line.',
+                  m.isEngineBest ? 'You found the best move ($bestSan).' : 'The best move was $bestSan. Arrows on the board show the line.',
                   style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -804,7 +806,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
             Expanded(
               child: Text(
                 move.san,
-                style: theme.textTheme.labelLarge?.copyWith(fontWeight: move.label.isMistakeLike ? FontWeight.w800 : FontWeight.w600),
+                style: theme.textTheme.labelLarge?.copyWith(fontWeight: move.label.isMistakeLike ? FontWeight.w600 : FontWeight.w600),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -814,7 +816,7 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
               decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
               child: Text(
                 move.label.glyph,
-                style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: move.label.glyph.length > 1 ? 9 : 12, height: 1.1),
+                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: move.label.glyph.length > 1 ? 9 : 12, height: 1.1),
               ),
             ),
           ],

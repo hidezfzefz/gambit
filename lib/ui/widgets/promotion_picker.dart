@@ -17,7 +17,7 @@ Future<Role?> showPromotionPicker(BuildContext context, Side color) {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Promote to', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text('Promote to', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,

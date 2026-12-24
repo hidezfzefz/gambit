@@ -67,11 +67,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   Premove? _premove;
   Eval? _liveEvalWhite;
 
-  // Last Raw Stockfish search, shown in the engine-room strip.
+  // Last Raw Stockfish search, shown in the engine-room panel.
   int? _engineDepth;
   int? _engineNodes;
   int? _engineNps;
   Eval? _engineEvalWhite;
+  bool _showEngineDetails = false;
 
   int _botGeneration = 0;
   int _evalGeneration = 0;
@@ -680,7 +681,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Promote to', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text('Promote to', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -963,7 +964,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     final bottomSide = topSide.opposite;
     final eval = _liveEvalWhite;
     final canUseControls = !_finished;
-    final isDark = theme.brightness == Brightness.dark;
     final material = _materialBalance(position);
     String? leadFor(Side side) {
       if (material == 0) return null;
@@ -999,7 +999,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             alignment: Alignment.centerLeft,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('You vs $_botName', style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: Text('You vs $_botName', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
             ),
           ),
           actions: [
@@ -1044,19 +1044,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                       const SizedBox(height: 8),
                     ],
                     Container(
-                      padding: const EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(19),
-                        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                        border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.13),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
-                            spreadRadius: -6,
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(16),
+                        color: theme.colorScheme.surfaceContainerLow,
+                        border: Border.all(color: theme.colorScheme.outlineVariant),
                       ),
                       child: BoardView(
                         position: position,
@@ -1072,7 +1064,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                         blindfold: _blindfold,
                         showCoordinates: settings.showCoordinates,
                         interactive: !_finished,
-                        borderRadius: 16,
+                        borderRadius: 12,
                         onSquareTap: _onSquareTap,
                         onDrop: _onDrop,
                         semanticLabel: 'Game board, ${position.turn == Side.white ? 'White' : 'Black'} to move',
@@ -1102,7 +1094,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                           Flexible(
                             child: Text(
                               _statusText,
-                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -1131,16 +1123,22 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                       ),
                     const SizedBox(height: 12),
                     if (_bot == null && _engineDepth != null && !_finished) ...[
-                      const SizedBox(height: 2),
-                      _EngineRoomStrip(
-                        depth: _engineDepth!,
-                        nodes: _engineNodes ?? 0,
-                        nps: _engineNps,
-                        evalWhite: settings.showEvalBar && !_blindfold ? _engineEvalWhite : null,
+                      TextButton.icon(
+                        onPressed: () => setState(() => _showEngineDetails = !_showEngineDetails),
+                        icon: Icon(_showEngineDetails ? Icons.expand_less_rounded : Icons.memory_rounded, size: 17),
+                        label: Text(_showEngineDetails ? 'Hide engine details' : 'Engine details'),
                       ),
-                      const SizedBox(height: 12),
+                      if (_showEngineDetails) ...[
+                        _EngineRoomStrip(
+                          depth: _engineDepth!,
+                          nodes: _engineNodes ?? 0,
+                          nps: _engineNps,
+                          evalWhite: settings.showEvalBar && !_blindfold ? _engineEvalWhite : null,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     ] else
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 4),
 
                     if (!_finished)
                       Wrap(
@@ -1231,176 +1229,86 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     final isDraw = _result == GameResult.draw;
     final headline = _result == GameResult.ongoing ? 'Game ended' : (isDraw ? 'Draw' : (playerWon ? 'You win!' : '$_botName wins'));
     final outcomeIcon = _result == GameResult.ongoing
-        ? Icons.flag_rounded
+        ? Icons.flag_outlined
+        : (isDraw ? Icons.balance_rounded : (playerWon ? Icons.emoji_events_outlined : Icons.handshake_outlined));
+    final tint = _result == GameResult.ongoing
+        ? theme.colorScheme.onSurfaceVariant
         : (isDraw
-            ? Icons.balance_rounded
-            : (playerWon ? Icons.emoji_events_rounded : Icons.handshake_outlined));
-    final isDark = theme.brightness == Brightness.dark;
-    final List<Color> colors;
-    if (_result == GameResult.ongoing) {
-      colors = isDark ? const [Color(0xFF3E4C56), Color(0xFF28333B)] : const [Color(0xFF5E6E7A), Color(0xFF3E4C56)];
-    } else if (isDraw) {
-      colors = isDark ? const [Color(0xFF42566A), Color(0xFF2A3A4A)] : const [Color(0xFF5B738A), Color(0xFF3C5266)];
-    } else if (playerWon) {
-      colors = isDark ? const [Color(0xFF1D7B5B), Color(0xFF0F4536)] : const [Color(0xFF1F8A65), Color(0xFF12523F)];
-    } else {
-      colors = isDark ? const [Color(0xFF8A3A36), Color(0xFF4E2220)] : const [Color(0xFFB0473F), Color(0xFF7A2F2A)];
-    }
-    final muted = Colors.white.withValues(alpha: 0.82);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-        boxShadow: [
-          BoxShadow(color: colors.last.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -8),
-        ],
-      ),
-      child: Stack(
+            ? const Color(0xFF6B7A8A)
+            : (playerWon ? const Color(0xFF2E8B57) : const Color(0xFFC9584F)));
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned(
-            right: -16,
-            top: -26,
-            child: Text(
-              '♞',
-              style: TextStyle(fontFamily: 'GambitPieces', fontSize: 150, color: Colors.white.withValues(alpha: 0.07), height: 1),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(outcomeIcon, size: 25, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(headline, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.4)),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${_result.pgn} · ${_endReason?.label ?? ''}${_builder.moves.isEmpty ? '' : ' · ${_builder.moves.length} plies'}',
-                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_savedGame == null && _persisting)
-                      const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-                  ],
-                ),
-                if (canReview) ...[
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: game == null ? null : _openReview,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: colors.last,
-                      disabledBackgroundColor: Colors.white.withValues(alpha: 0.4),
-                      disabledForegroundColor: colors.last.withValues(alpha: 0.6),
-                      elevation: 0,
-                    ),
-                    icon: const Icon(Icons.auto_graph_rounded),
-                    label: const Text('Review this game'),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _rematch,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
-                          backgroundColor: Colors.white.withValues(alpha: 0.08),
-                        ),
-                        icon: const Icon(Icons.replay_rounded, size: 18),
-                        label: const Text('Rematch'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
-                          backgroundColor: Colors.white.withValues(alpha: 0.08),
-                        ),
-                        icon: const Icon(Icons.check_rounded, size: 18),
-                        label: const Text('Done'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    _ShareChip(icon: Icons.image_outlined, label: 'Share image', onPressed: _shareImage),
-                    _ShareChip(icon: Icons.gif_box_outlined, label: 'Share GIF', onPressed: game == null ? null : _shareGif),
-                    _ShareChip(icon: Icons.description_outlined, label: 'Share PGN', onPressed: game == null ? null : _sharePgn),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ShareChip extends StatelessWidget {
-  const _ShareChip({required this.icon, required this.label, required this.onPressed});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final enabled = onPressed != null;
-    final radius = BorderRadius.circular(99);
-    final fg = Colors.white.withValues(alpha: enabled ? 0.95 : 0.45);
-    return Material(
-      color: Colors.white.withValues(alpha: enabled ? 0.14 : 0.06),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: Colors.white.withValues(alpha: enabled ? 0.26 : 0.12)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        splashColor: Colors.white.withValues(alpha: 0.16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          Row(
             children: [
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Text(label, style: theme.textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w700, fontSize: 12)),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Icon(outcomeIcon, size: 22, color: tint),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(headline, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_result.pgn} · ${_endReason?.label ?? ''}${_builder.moves.isEmpty ? '' : ' · ${_builder.moves.length} plies'}',
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              if (_savedGame == null && _persisting)
+                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          if (canReview) ...[
+            GradientButton(
+              onPressed: game == null ? null : _openReview,
+              icon: Icons.auto_graph_rounded,
+              label: 'Review this game',
+              height: 48,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _rematch,
+                  icon: const Icon(Icons.replay_rounded, size: 18),
+                  label: const Text('Rematch'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            runSpacing: 2,
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton.icon(onPressed: _shareImage, icon: const Icon(Icons.image_outlined, size: 17), label: const Text('Share image')),
+              TextButton.icon(onPressed: game == null ? null : _shareGif, icon: const Icon(Icons.gif_box_outlined, size: 17), label: const Text('Share GIF')),
+              TextButton.icon(onPressed: game == null ? null : _sharePgn, icon: const Icon(Icons.description_outlined, size: 17), label: const Text('Share PGN')),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1432,65 +1340,40 @@ class _PlayerStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
+    final lowColor = const Color(0xFFC9584F);
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: active ? null : surface,
-        gradient: active
-            ? LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [color.withValues(alpha: isDark ? 0.28 : 0.18), color.withValues(alpha: isDark ? 0.1 : 0.06)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(15),
+        color: active ? theme.colorScheme.primaryContainer.withValues(alpha: 0.6) : theme.cardTheme.color,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: active ? color.withValues(alpha: 0.6) : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          color: active ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
           width: active ? 1.4 : 1,
         ),
-        boxShadow: active
-            ? [
-                BoxShadow(color: color.withValues(alpha: isDark ? 0.25 : 0.16), blurRadius: 14, offset: const Offset(0, 5), spreadRadius: -6),
-              ]
-            : null,
       ),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 22,
+            height: 22,
             decoration: BoxDecoration(
               color: side == Side.white ? const Color(0xFFF5F1E8) : const Color(0xFF26221E),
               shape: BoxShape.circle,
-              border: Border.all(color: active ? color.withValues(alpha: 0.7) : theme.colorScheme.outlineVariant, width: active ? 1.6 : 1),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 2)),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              side == Side.white ? '♔' : '♚',
-              style: TextStyle(
-                fontFamily: 'GambitPieces',
-                fontSize: 21,
-                color: side == Side.white ? const Color(0xFF26221E) : const Color(0xFFF5F1E8),
-              ),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 9),
           Expanded(
             child: Row(
               children: [
                 Flexible(
-                  child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                 ),
-                if (isBot) ...[
+                if (materialText != null) ...[
                   const SizedBox(width: 6),
-                  Icon(Icons.smart_toy_outlined, size: 14, color: theme.colorScheme.onSurfaceVariant),
+                  Text(materialText!, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
                 ],
                 if (thinking) ...[
                   const SizedBox(width: 8),
@@ -1499,35 +1382,18 @@ class _PlayerStrip extends StatelessWidget {
               ],
             ),
           ),
-          if (materialText != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                materialText!,
-                style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w900, color: color),
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: lowTime
-                  ? const Color(0xFFD9343A).withValues(alpha: active ? 1 : 0.14)
-                  : (active ? color.withValues(alpha: 0.16) : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.65)),
-              borderRadius: BorderRadius.circular(9),
+              color: lowTime ? lowColor.withValues(alpha: 0.14) : theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               clockText,
               style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
-                color: lowTime ? (active ? Colors.white : const Color(0xFFD9343A)) : (active ? color : theme.colorScheme.onSurface),
+                color: lowTime ? lowColor : theme.colorScheme.onSurface,
               ),
             ),
           ),
@@ -1589,38 +1455,19 @@ class _EngineRoomStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = const Color(RawStockfish.accentColor);
-    final isDark = theme.brightness == Brightness.dark;
-    final surface = theme.cardTheme.color ?? theme.colorScheme.surface;
-    final accent = isDark ? const Color(0xFF6BB8D6) : color;
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      borderColor: accent.withValues(alpha: 0.4),
-      shadow: false,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [accent.withValues(alpha: isDark ? 0.24 : 0.13), surface],
-      ),
+      color: theme.colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.memory_rounded, size: 15, color: accent),
-              ),
-              const SizedBox(width: 7),
-              Text('Engine room · Raw Stockfish', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: accent)),
+              Icon(Icons.memory_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Text('Engine details · Raw Stockfish', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
               const Spacer(),
-              if (evalWhite != null)
-                Pill(label: evalWhite!.format(), color: accent),
+              if (evalWhite != null) Text(evalWhite!.format(), style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
             ],
           ),
           const SizedBox(height: 8),
@@ -1654,7 +1501,7 @@ class _Metric extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

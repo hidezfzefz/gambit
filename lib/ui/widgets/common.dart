@@ -9,10 +9,11 @@ import '../../domain/review/game_review.dart';
 import '../board/board_artist.dart';
 import '../theme.dart';
 
-/// Rounded, softly elevated surface used across the app.
+/// Flat surface used across the app.
 ///
-/// Tappable cards gently scale down while pressed so the whole app feels
-/// responsive without needing bespoke ripple work on every screen.
+/// The optional `color`, `borderColor`, `gradient`, `radius` and `shadow`
+/// parameters are kept for call-site compatibility; surfaces are rendered flat
+/// with a hairline border so content stays the focus.
 class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
@@ -22,7 +23,7 @@ class AppCard extends StatefulWidget {
     this.color,
     this.borderColor,
     this.gradient,
-    this.radius = 20,
+    this.radius = 16,
     this.shadow = true,
   });
 
@@ -45,24 +46,12 @@ class _AppCardState extends State<AppCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final radius = BorderRadius.circular(widget.radius);
     final card = Container(
       decoration: BoxDecoration(
-        color: widget.gradient != null ? null : (widget.color ?? theme.cardTheme.color),
-        gradient: widget.gradient,
+        color: widget.color ?? theme.cardTheme.color,
         borderRadius: radius,
-        border: Border.all(color: widget.borderColor ?? theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
-        boxShadow: widget.shadow
-            ? [
-                BoxShadow(
-                  color: (isDark ? Colors.black : const Color(0xFF1B2A22)).withValues(alpha: isDark ? 0.26 : 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                  spreadRadius: -8,
-                ),
-              ]
-            : null,
+        border: Border.all(color: widget.borderColor ?? theme.colorScheme.outlineVariant.withValues(alpha: 0.8)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -72,7 +61,7 @@ class _AppCardState extends State<AppCard> {
           onTap: widget.onTap,
           onHighlightChanged: widget.onTap == null ? null : (value) => setState(() => _pressed = value),
           borderRadius: radius,
-          splashColor: theme.colorScheme.primary.withValues(alpha: 0.08),
+          splashColor: theme.colorScheme.primary.withValues(alpha: 0.07),
           highlightColor: theme.colorScheme.primary.withValues(alpha: 0.04),
           child: Padding(padding: widget.padding, child: widget.child),
         ),
@@ -80,15 +69,16 @@ class _AppCardState extends State<AppCard> {
     );
     if (widget.onTap == null) return card;
     return AnimatedScale(
-      scale: _pressed ? 0.985 : 1,
-      duration: const Duration(milliseconds: 120),
+      scale: _pressed ? 0.992 : 1,
+      duration: const Duration(milliseconds: 110),
       curve: Curves.easeOut,
       child: card,
     );
   }
 }
 
-/// Full-width primary call-to-action with a gradient fill and soft glow.
+/// Full-width primary call-to-action. Rendered as a clean solid button; the
+/// `colors` parameter is ignored.
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
@@ -96,8 +86,8 @@ class GradientButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.colors,
-    this.height = 52,
-    this.radius = 16,
+    this.height = 50,
+    this.radius = 12,
   });
 
   final String label;
@@ -110,54 +100,32 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final enabled = onPressed != null;
-    final isDark = theme.brightness == Brightness.dark;
-    final palette = colors ??
-        (isDark
-            ? const [Color(0xFF2A9D74), Color(0xFF1F7A5A)]
-            : const [Color(0xFF23845F), Color(0xFF175F48)]);
     final borderRadius = BorderRadius.circular(radius);
-    return Opacity(
-      opacity: enabled ? 1 : 0.45,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
+    final fg = enabled ? scheme.onPrimary : scheme.onPrimary.withValues(alpha: 0.6);
+    return SizedBox(
+      height: height,
+      child: Material(
+        color: enabled ? scheme.primary : scheme.onSurface.withValues(alpha: 0.12),
+        borderRadius: borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
           borderRadius: borderRadius,
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: palette),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: palette.last.withValues(alpha: isDark ? 0.35 : 0.32),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                    spreadRadius: -6,
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: borderRadius,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: borderRadius,
-            splashColor: Colors.white.withValues(alpha: 0.16),
-            highlightColor: Colors.white.withValues(alpha: 0.07),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 20, color: Colors.white),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    label,
-                    style: theme.textTheme.labelLarge?.copyWith(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.1),
-                  ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 20, color: fg),
+                  const SizedBox(width: 8),
                 ],
-              ),
+                Text(
+                  label,
+                  style: theme.textTheme.labelLarge?.copyWith(color: fg, fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ],
             ),
           ),
         ),
@@ -169,7 +137,7 @@ class GradientButton extends StatelessWidget {
 /// Fades and slides its child in once on mount. Used to give long screens a
 /// gentle, staggered entrance without any looping animation.
 class Reveal extends StatefulWidget {
-  const Reveal({super.key, required this.child, this.delay = Duration.zero, this.offset = 16});
+  const Reveal({super.key, required this.child, this.delay = Duration.zero, this.offset = 8});
 
   final Widget child;
   final Duration delay;
@@ -182,7 +150,7 @@ class Reveal extends StatefulWidget {
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 240),
   );
   late final CurvedAnimation _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
   Timer? _timer;
@@ -219,36 +187,24 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   }
 }
 
-/// App mark: rounded gradient tile with a white knight.
+/// App mark: solid rounded tile with a white knight.
 class LogoMark extends StatelessWidget {
-  const LogoMark({super.key, this.size = 42});
+  const LogoMark({super.key, this.size = 40});
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.3),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark ? const [Color(0xFF2FA37A), Color(0xFF175E49)] : const [Color(0xFF2A8A66), Color(0xFF17533F)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1F7A5A).withValues(alpha: isDark ? 0.35 : 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-            spreadRadius: -4,
-          ),
-        ],
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(size * 0.28),
       ),
       alignment: Alignment.center,
-      child: Text('♞', style: TextStyle(fontFamily: 'GambitPieces', fontSize: size * 0.64, color: Colors.white, height: 1)),
+      child: Text('♞', style: TextStyle(fontFamily: 'GambitPieces', fontSize: size * 0.62, color: scheme.onPrimary, height: 1)),
     );
   }
 }
@@ -264,30 +220,16 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = accent ?? theme.colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10, top: 6),
+      padding: const EdgeInsets.only(bottom: 10, top: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            width: 4,
-            height: 20,
-            margin: const EdgeInsets.only(right: 9, bottom: 1),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [color, Color.lerp(color, GambitColors.gold, 0.65)!],
-              ),
-            ),
-          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.2)),
+                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 if (subtitle != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -303,6 +245,8 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// Small quiet label for metadata. Tinted by [color] when a semantic accent
+/// is useful (win/loss, score) and neutral otherwise.
 class Pill extends StatelessWidget {
   const Pill({super.key, required this.label, this.color, this.icon, this.filled = false});
 
@@ -314,23 +258,25 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = color ?? theme.colorScheme.primary;
     final isDark = theme.brightness == Brightness.dark;
+    final c = color ?? theme.colorScheme.onSurfaceVariant;
+    final isNeutral = c == theme.colorScheme.onSurfaceVariant;
     final needsLift = isDark && c.computeLuminance() < 0.35;
     final accent = needsLift ? Color.lerp(c, Colors.white, 0.42)! : c;
     final fg = filled ? Colors.white : accent;
+    final bg = filled
+        ? c
+        : (isNeutral
+            ? theme.colorScheme.surfaceContainerHigh
+            : accent.withValues(alpha: isDark ? 0.2 : 0.1));
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: filled ? c : c.withValues(alpha: isDark ? 0.2 : 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: filled ? null : Border.all(color: accent.withValues(alpha: 0.35)),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 13, color: fg), const SizedBox(width: 4)],
-          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w700)),
+          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w600, fontSize: 11.5)),
         ],
       ),
     );
@@ -349,28 +295,23 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6), shape: BoxShape.circle),
-            child: Icon(icon, size: 30, color: theme.colorScheme.primary),
-          ),
-          const SizedBox(height: 12),
-          Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800), textAlign: TextAlign.center),
+          Icon(icon, size: 34, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(height: 10),
+          Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
           const SizedBox(height: 6),
           Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
-          if (action != null) ...[const SizedBox(height: 14), action!],
+          if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
     );
   }
 }
 
-/// Small progress/stat tile.
+/// Compact stat readout.
 class StatTile extends StatelessWidget {
   const StatTile({super.key, required this.label, required this.value, this.icon, this.accent});
 
@@ -383,38 +324,36 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = accent ?? theme.colorScheme.primary;
-    return AppCard(
+    return Container(
       padding: const EdgeInsets.all(12),
-      shadow: false,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null)
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(10),
+          Row(
+            children: [
+              if (icon != null) ...[Icon(icon, size: 15, color: color), const SizedBox(width: 4)],
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ),
-              child: Icon(icon, size: 17, color: color),
-            ),
-          if (icon != null) const SizedBox(height: 8),
+            ],
+          ),
+          const SizedBox(height: 5),
           Text(
             value,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
+              fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.2),
           ),
         ],
       ),
@@ -479,15 +418,7 @@ class EvalBar extends StatelessWidget {
                         child: FractionallySizedBox(
                           widthFactor: value.clamp(0.02, 0.98),
                           heightFactor: 1,
-                          child: const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Color(0xFFFCFAF5), Color(0xFFECE4D5)],
-                              ),
-                            ),
-                          ),
+                          child: const ColoredBox(color: Color(0xFFF1ECE2)),
                         ),
                       ),
                     ),
@@ -515,7 +446,7 @@ class EvalBar extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -629,15 +560,6 @@ class _SparkPainter extends CustomPainter {
     final pad = 6.0;
     final drawSize = Size(size.width, math.max(1, size.height - pad * 2));
 
-    // Quiet horizontal guide lines.
-    final gridPaint = Paint()
-      ..color = color.withValues(alpha: 0.08)
-      ..strokeWidth = 1;
-    for (var i = 0; i < 3; i++) {
-      final y = pad + drawSize.height * i / 2;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
     final points = <Offset>[];
     for (var i = 0; i < values.length; i++) {
       final x = values.length == 1 ? size.width / 2 : i * (size.width / (values.length - 1));
@@ -651,44 +573,17 @@ class _SparkPainter extends CustomPainter {
         ..lineTo(points.last.dx, size.height)
         ..lineTo(points.first.dx, size.height)
         ..close();
-      canvas.drawPath(
-        fillPath,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0.0)],
-          ).createShader(Offset.zero & size),
-      );
+      canvas.drawPath(fillPath, Paint()..color = color.withValues(alpha: 0.08));
     }
-    // Soft glow under the stroke, then the stroke itself.
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color.withValues(alpha: 0.16)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..strokeCap = StrokeCap.round,
-    );
     canvas.drawPath(
       path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
+        ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    if (points.length <= 24) {
-      for (final p in points) {
-        canvas.drawCircle(p, 3.2, Paint()..color = Colors.white.withValues(alpha: 0.9));
-        canvas.drawCircle(p, 3.2, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.8);
-      }
-    }
-    final last = points.last;
-    canvas.drawCircle(last, 7, Paint()..color = color.withValues(alpha: 0.2));
-    canvas.drawCircle(last, 4.4, Paint()..color = Colors.white);
-    canvas.drawCircle(last, 4.4, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2.2);
   }
 
   static Path _smoothPath(List<Offset> pts) {
@@ -796,9 +691,8 @@ class _EvalGraphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    // Soft backdrop and guide lines at 25/50/75%.
-    final bg = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14));
-    canvas.drawRRect(bg, Paint()..color = gridColor.withValues(alpha: 0.16));
+    final bg = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12));
+    canvas.drawRRect(bg, Paint()..color = gridColor.withValues(alpha: 0.12));
     final grid = Paint()
       ..color = gridColor
       ..strokeWidth = 1;
@@ -808,8 +702,8 @@ class _EvalGraphPainter extends CustomPainter {
       Offset(0, h * 0.5),
       Offset(w, h * 0.5),
       Paint()
-        ..color = gridColor.withValues(alpha: 0.95)
-        ..strokeWidth = 1.2,
+        ..color = gridColor.withValues(alpha: 0.9)
+        ..strokeWidth = 1,
     );
 
     if (winPercents.isEmpty) {
@@ -830,41 +724,22 @@ class _EvalGraphPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRRect(bg);
-    // The area between the curve and the 50% line shows who is better:
-    // dark on the top half (Black), primary-tinted on the bottom half (White).
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(0, 0, w, h / 2));
-    canvas.drawPath(area, Paint()..color = const Color(0xFF22201D).withValues(alpha: 0.85));
+    canvas.drawPath(area, Paint()..color = const Color(0xFF3A3A38).withValues(alpha: 0.75));
     canvas.restore();
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(0, h / 2, w, h / 2));
-    canvas.drawPath(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [fillColor.withValues(alpha: 0.5), fillColor.withValues(alpha: 0.2)],
-        ).createShader(Rect.fromLTWH(0, h / 2, w, h / 2)),
-    );
+    canvas.drawPath(area, Paint()..color = fillColor.withValues(alpha: 0.3));
     canvas.restore();
     canvas.restore();
 
-    // Glow then curve.
     canvas.drawPath(
       line,
       Paint()
-        ..color = selectedColor.withValues(alpha: 0.18)
+        ..color = selectedColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = fillColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
+        ..strokeWidth = 2.2
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
@@ -873,7 +748,6 @@ class _EvalGraphPainter extends CustomPainter {
     for (final idx in criticalIndexes) {
       if (idx < 0 || idx >= n) continue;
       final p = Offset(xFor(idx), yFor(winPercents[idx]));
-      canvas.drawCircle(p, 7, Paint()..color = criticalColor.withValues(alpha: 0.22));
       canvas.drawCircle(p, 4.6, Paint()..color = Colors.white);
       canvas.drawCircle(p, 3.4, Paint()..color = criticalColor);
     }
@@ -887,11 +761,10 @@ class _EvalGraphPainter extends CustomPainter {
         Offset(x, 6),
         Offset(x, h - 6),
         Paint()
-          ..color = selectedColor.withValues(alpha: 0.5)
+          ..color = selectedColor.withValues(alpha: 0.4)
           ..strokeWidth = 1.5
           ..strokeCap = StrokeCap.round,
       );
-      canvas.drawCircle(Offset(x, y), 7.5, Paint()..color = selectedColor.withValues(alpha: 0.25));
       canvas.drawCircle(Offset(x, y), 5.2, Paint()..color = Colors.white);
       canvas.drawCircle(Offset(x, y), 3.4, Paint()..color = selectedColor);
     }

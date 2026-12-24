@@ -203,7 +203,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               children: [
                                 Icon(selected ? Icons.volume_up_rounded : Icons.volume_up_outlined, size: 20),
                                 const SizedBox(height: 4),
-                                Text(pack.name, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+                                Text(pack.name, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
                                 Text(pack.description, textAlign: TextAlign.center, style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
                               ],
                             ),
@@ -218,7 +218,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          const SectionHeader('Board & game', subtitle: 'Preferences saved automatically'),
+          const SectionHeader('Board & game', subtitle: 'Changes save automatically'),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Column(
@@ -230,7 +230,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _SwitchRow('Auto-analyse finished games', 'Start game review as soon as the game ends', settings.autoAnalyze, (v) => _save((s) => s.copyWith(autoAnalyze: v))),
                 _SwitchRow('Blindfold by default', 'Start new games with the pieces hidden', settings.blindfold, (v) => _save((s) => s.copyWith(blindfold: v))),
                 _SwitchRow('Auto-promote to queen', 'Skip the promotion picker', settings.autoPromoteToQueen, (v) => _save((s) => s.copyWith(autoPromoteToQueen: v))),
-                _SwitchRow('Piece animation & hints', 'Reserved for move hint suggestions', settings.showThreatHints, (v) => _save((s) => s.copyWith(showThreatHints: v))),
                 const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -240,7 +239,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Row(
                         children: [
                           Expanded(child: Text('Hint strength', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
-                          Pill(label: 'Depth ${settings.hintDepth}', color: theme.colorScheme.primary),
+                          Text('Depth ${settings.hintDepth}', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         ],
                       ),
                       Slider(
@@ -260,7 +259,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          const SectionHeader('Player & engine strength'),
+          const SectionHeader('Player & difficulty'),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,8 +279,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Full strength', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                          Text('Turn off UCI_LimitStrength and let Stockfish play its best chess.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          Text('Full strength', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                          Text('Let Stockfish play its best chess instead of a limited rating. Much harder.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         ],
                       ),
                     ),
@@ -295,9 +294,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (!settings.strengthFull) ...[
                   Row(
                     children: [
-                      Text('Engine strength', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                      Text('Engine strength', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
                       const Spacer(),
-                      Pill(label: '${elo.round()} Elo', color: theme.colorScheme.primary, filled: true),
+                      Text('${elo.round()} Elo', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
                     ],
                   ),
                   Slider(
@@ -313,7 +312,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
                   Text(
-                    'Maps to Stockfish UCI_Elo (${StrengthSetting.minElo}–${StrengthSetting.maxElo}). Used for "Custom Stockfish" and as the default when no bot is chosen.',
+                    'A lower number is easier to beat. Applies to Raw Stockfish and any bot whose listed rating is not fixed.',
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ] else
@@ -326,7 +325,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          const SectionHeader('Engine health', subtitle: 'Battery, CPU and crash recovery'),
+          const SectionHeader('Engine & battery', subtitle: 'Performance and recovery options'),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +338,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       size: 20,
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Stockfish 19: ${engineStatus.name}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+                    Expanded(child: Text('Stockfish 19: ${engineStatus.name}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
                     TextButton(
                       onPressed: () => ref.read(engineStatusProvider.notifier).restart(),
                       child: const Text('Restart'),
@@ -417,7 +416,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          const SectionHeader('Online import', subtitle: 'Saved usernames for Lichess and Chess.com'),
+          const SectionHeader('Online import', subtitle: 'For importing games when you tap Import'),
           AppCard(
             child: Column(
               children: [
@@ -575,7 +574,7 @@ class _PickerTile extends StatelessWidget {
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(fontWeight: selected ? FontWeight.w800 : FontWeight.w500, color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.labelSmall?.copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant),
                 ),
               ),
             ],
