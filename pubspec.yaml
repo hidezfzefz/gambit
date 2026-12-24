@@ -1,7 +1,7 @@
 name: gambit
 description: "Gambit — offline chess with native Stockfish 19, game review, training, and bots with personality."
 publish_to: 'none'
-version: 1.4.0+5
+version: 1.4.1+6
 
 environment:
   sdk: ^3.12.0

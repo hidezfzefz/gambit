@@ -161,7 +161,10 @@ What was actually verified in this environment (Linux host):
   type scale, board framing and result panel, and
   [v1.4.0](https://github.com/hidezfzefz/gambit/releases/tag/v1.4.0) replaces the
   gradient-heavy look with a calmer flat emerald-on-paper interface and a
-  beginner-friendly Home, Play setup and in-game layout.
+  beginner-friendly Home, Play setup and in-game layout, and
+  [v1.4.1](https://github.com/hidezfzefz/gambit/releases/tag/v1.4.1) repackages the APK
+  with compressed native libraries extracted at install time (universal 35.3 MB instead
+  of 76 MB) and adds small per-ABI arm64 / armeabi-v7a APKs for easier sideloading.
 
 Limitations to be aware of:
 
@@ -176,7 +179,9 @@ Limitations to be aware of:
   our control. All import errors are surfaced as readable messages.
 - **Release APK is signed with the Android debug key** (the template release config),
   so it installs for sideloading/testing but is not suitable for Play Store
-  distribution without a real release keystore.
+  distribution without a real release keystore. Native libraries are compressed in the
+  APK (`useLegacyPackaging = true`) and extracted at install time; per-ABI split APKs
+  keep the same versionCode as the universal APK so future releases upgrade cleanly.
 - **Not runtime-verified on a device**: the native Stockfish binary inside
   `multistockfish`, audio playback, haptics, share sheets and the engine's behavior
   under real Android/iOS backgrounding were implemented, analyzed and compiled into
